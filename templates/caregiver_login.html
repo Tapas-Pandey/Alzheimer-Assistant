@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Caregiver Login - Alzheimer's Assistant</title>
+  <link rel="stylesheet" href="/static/styles.css">
+  <style>
+    .login-container {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: linear-gradient(135deg, var(--bg-primary), var(--bg-secondary));
+    }
+
+    .login-card {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-primary);
+      border-radius: var(--radius-2xl);
+      padding: var(--space-2xl);
+      box-shadow: var(--shadow-xl);
+      width: 100%;
+      max-width: 400px;
+      backdrop-filter: blur(10px);
+    }
+
+    .login-header {
+      text-align: center;
+      margin-bottom: var(--space-2xl);
+    }
+
+    .login-icon {
+      width: 80px;
+      height: 80px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 40px;
+      margin: 0 auto var(--space-lg);
+    }
+
+    .login-title {
+      font-size: var(--text-2xl);
+      font-weight: 700;
+      color: var(--text-primary);
+      margin-bottom: var(--space-sm);
+    }
+
+    .login-subtitle {
+      color: var(--text-muted);
+      font-size: var(--text-sm);
+    }
+
+    .login-form {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-lg);
+    }
+
+    .error-message {
+      background: rgba(239, 68, 68, 0.1);
+      border: 1px solid var(--accent-danger);
+      border-radius: var(--radius-lg);
+      padding: var(--space-md);
+      color: var(--accent-danger);
+      font-size: var(--text-sm);
+      text-align: center;
+      margin-bottom: var(--space-lg);
+    }
+
+    .success-message {
+      background: rgba(16, 185, 129, 0.1);
+      border: 1px solid var(--accent-success);
+      border-radius: var(--radius-lg);
+      padding: var(--space-md);
+      color: var(--accent-success);
+      font-size: var(--text-sm);
+      text-align: center;
+      margin-bottom: var(--space-lg);
+    }
+
+    .login-links {
+      text-align: center;
+      margin-top: var(--space-xl);
+      padding-top: var(--space-lg);
+      border-top: 1px solid var(--border-secondary);
+    }
+
+    .login-links a {
+      color: var(--accent-primary);
+      text-decoration: none;
+      font-size: var(--text-sm);
+      transition: color var(--transition-fast);
+    }
+
+    .login-links a:hover {
+      color: var(--accent-secondary);
+      text-decoration: underline;
+    }
+
+    .divider {
+      display: flex;
+      align-items: center;
+      margin: var(--space-lg) 0;
+    }
+
+    .divider::before,
+    .divider::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: var(--border-secondary);
+    }
+
+    .divider span {
+      padding: 0 var(--space-md);
+      color: var(--text-muted);
+      font-size: var(--text-sm);
+    }
+
+    .patient-login-link {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border-primary);
+      border-radius: var(--radius-lg);
+      padding: var(--space-md);
+      text-align: center;
+      margin-top: var(--space-lg);
+    }
+
+    .patient-login-link a {
+      color: var(--text-secondary);
+      text-decoration: none;
+      font-size: var(--text-sm);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-sm);
+    }
+
+    .patient-login-link a:hover {
+      color: var(--accent-primary);
+    }
+
+    @media (max-width: 480px) {
+      .login-card {
+        margin: var(--space-lg);
+        padding: var(--space-xl);
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="login-container">
+    <div class="login-card">
+      <div class="login-header">
+        <div class="login-icon">👩‍⚕️</div>
+        <h1 class="login-title">Caregiver Portal</h1>
+        <p class="login-subtitle">Monitor and support your patients with advanced care tools</p>
+      </div>
+
+      {% if error %}
+      <div class="error-message">
+        {{ error }}
+      </div>
+      {% endif %}
+
+      {% if success %}
+      <div class="success-message">
+        {{ success }}
+      </div>
+      {% endif %}
+
+      <form class="login-form" method="POST">
+        <div class="form-group">
+          <label class="form-label" for="caregiver_id">Caregiver ID</label>
+          <input 
+            type="text" 
+            class="form-input" 
+            id="caregiver_id" 
+            name="caregiver_id" 
+            placeholder="Enter your caregiver ID"
+            required
+            autocomplete="username"
+          >
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="password">Password</label>
+          <input 
+            type="password" 
+            class="form-input" 
+            id="password" 
+            name="password" 
+            placeholder="Enter your password"
+            required
+            autocomplete="current-password"
+          >
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-full">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"></path>
+            <polyline points="10,17 15,12 10,7"></polyline>
+            <line x1="15" y1="12" x2="3" y2="12"></line>
+          </svg>
+          Sign In to Caregiver Portal
+        </button>
+      </form>
+
+      <div class="login-links">
+        <p>
+          Don't have a caregiver account? 
+          <a href="/caregiver_register">Register as Caregiver</a>
+        </p>
+      </div>
+
+      <div class="divider">
+        <span>or</span>
+      </div>
+
+      <div class="patient-login-link">
+        <a href="/">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+            <circle cx="12" cy="7" r="4"></circle>
+          </svg>
+          Patient Login Portal
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Auto-focus on caregiver ID field
+    document.addEventListener('DOMContentLoaded', function() {
+      document.getElementById('caregiver_id').focus();
+    });
+
+    // Form validation
+    document.querySelector('.login-form').addEventListener('submit', function(e) {
+      const caregiverId = document.getElementById('caregiver_id').value.trim();
+      const password = document.getElementById('password').value;
+
+      if (!caregiverId) {
+        e.preventDefault();
+        alert('Please enter your caregiver ID');
+        return;
+      }
+
+      if (!password) {
+        e.preventDefault();
+        alert('Please enter your password');
+        return;
+      }
+
+      if (caregiverId.length < 3) {
+        e.preventDefault();
+        alert('Caregiver ID must be at least 3 characters long');
+        return;
+      }
+    });
+  </script>
+</body>
+</html>
+

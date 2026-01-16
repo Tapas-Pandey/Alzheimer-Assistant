@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Caregiver Registration - Alzheimer's Assistant</title>
+  <link rel="stylesheet" href="/static/styles.css">
+  <style>
+    .register-container {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: linear-gradient(135deg, var(--bg-primary), var(--bg-secondary));
+      padding: var(--space-lg);
+    }
+
+    .register-card {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-primary);
+      border-radius: var(--radius-2xl);
+      padding: var(--space-2xl);
+      box-shadow: var(--shadow-xl);
+      width: 100%;
+      max-width: 500px;
+      backdrop-filter: blur(10px);
+    }
+
+    .register-header {
+      text-align: center;
+      margin-bottom: var(--space-2xl);
+    }
+
+    .register-icon {
+      width: 80px;
+      height: 80px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--accent-success), #059669);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 40px;
+      margin: 0 auto var(--space-lg);
+    }
+
+    .register-title {
+      font-size: var(--text-2xl);
+      font-weight: 700;
+      color: var(--text-primary);
+      margin-bottom: var(--space-sm);
+    }
+
+    .register-subtitle {
+      color: var(--text-muted);
+      font-size: var(--text-sm);
+      line-height: 1.5;
+    }
+
+    .register-form {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-lg);
+    }
+
+    .form-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: var(--space-md);
+    }
+
+    .error-message {
+      background: rgba(239, 68, 68, 0.1);
+      border: 1px solid var(--accent-danger);
+      border-radius: var(--radius-lg);
+      padding: var(--space-md);
+      color: var(--accent-danger);
+      font-size: var(--text-sm);
+      text-align: center;
+      margin-bottom: var(--space-lg);
+    }
+
+    .success-message {
+      background: rgba(16, 185, 129, 0.1);
+      border: 1px solid var(--accent-success);
+      border-radius: var(--radius-lg);
+      padding: var(--space-md);
+      color: var(--accent-success);
+      font-size: var(--text-sm);
+      text-align: center;
+      margin-bottom: var(--space-lg);
+    }
+
+    .info-box {
+      background: rgba(6, 182, 212, 0.1);
+      border: 1px solid var(--accent-info);
+      border-radius: var(--radius-lg);
+      padding: var(--space-md);
+      margin-bottom: var(--space-lg);
+    }
+
+    .info-box h4 {
+      color: var(--accent-info);
+      font-size: var(--text-sm);
+      font-weight: 600;
+      margin-bottom: var(--space-sm);
+    }
+
+    .info-box p {
+      color: var(--text-muted);
+      font-size: var(--text-xs);
+      margin: 0;
+      line-height: 1.4;
+    }
+
+    .register-links {
+      text-align: center;
+      margin-top: var(--space-xl);
+      padding-top: var(--space-lg);
+      border-top: 1px solid var(--border-secondary);
+    }
+
+    .register-links a {
+      color: var(--accent-primary);
+      text-decoration: none;
+      font-size: var(--text-sm);
+      transition: color var(--transition-fast);
+    }
+
+    .register-links a:hover {
+      color: var(--accent-secondary);
+      text-decoration: underline;
+    }
+
+    .password-requirements {
+      background: var(--bg-secondary);
+      border-radius: var(--radius-md);
+      padding: var(--space-sm);
+      margin-top: var(--space-sm);
+    }
+
+    .password-requirements h5 {
+      font-size: var(--text-xs);
+      color: var(--text-secondary);
+      margin-bottom: var(--space-xs);
+    }
+
+    .password-requirements ul {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+    }
+
+    .password-requirements li {
+      font-size: var(--text-xs);
+      color: var(--text-muted);
+      padding: 2px 0;
+      display: flex;
+      align-items: center;
+      gap: var(--space-xs);
+    }
+
+    .password-requirements li.valid {
+      color: var(--accent-success);
+    }
+
+    .password-requirements li.invalid {
+      color: var(--accent-danger);
+    }
+
+    @media (max-width: 600px) {
+      .form-row {
+        grid-template-columns: 1fr;
+      }
+
+      .register-card {
+        margin: var(--space-md);
+        padding: var(--space-xl);
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="register-container">
+    <div class="register-card">
+      <div class="register-header">
+        <div class="register-icon">👩‍⚕️</div>
+        <h1 class="register-title">Caregiver Registration</h1>
+        <p class="register-subtitle">
+          Create your caregiver account to monitor and support patients using our advanced care platform.
+        </p>
+      </div>
+
+      <div class="info-box">
+        <h4>📋 Registration Process</h4>
+        <p>
+          After creating your account, you'll need to be approved by patients before you can access their data. 
+          Patients control who can view their information, ensuring privacy and security.
+        </p>
+      </div>
+
+      {% if error %}
+      <div class="error-message">
+        {{ error }}
+      </div>
+      {% endif %}
+
+      {% if success %}
+      <div class="success-message">
+        {{ success }}
+        <br><br>
+        <a href="/caregiver_login" class="btn btn-primary btn-sm">Go to Login</a>
+      </div>
+      {% else %}
+      <form class="register-form" method="POST" id="registerForm">
+        <div class="form-group">
+          <label class="form-label" for="caregiver_id">Caregiver ID *</label>
+          <input 
+            type="text" 
+            class="form-input" 
+            id="caregiver_id" 
+            name="caregiver_id" 
+            placeholder="Choose a unique caregiver ID"
+            required
+            minlength="3"
+            maxlength="20"
+            pattern="[a-zA-Z0-9_]+"
+            title="Only letters, numbers, and underscores allowed"
+          >
+          <small style="color: var(--text-muted); font-size: var(--text-xs);">
+            This will be your login ID. Only letters, numbers, and underscores allowed.
+          </small>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="name">Full Name *</label>
+            <input 
+              type="text" 
+              class="form-input" 
+              id="name" 
+              name="name" 
+              placeholder="Your full name"
+              required
+              minlength="2"
+            >
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="email">Email Address *</label>
+            <input 
+              type="email" 
+              class="form-input" 
+              id="email" 
+              name="email" 
+              placeholder="your.email@example.com"
+              required
+            >
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="phone">Phone Number (Optional)</label>
+          <input 
+            type="tel" 
+            class="form-input" 
+            id="phone" 
+            name="phone" 
+            placeholder="+1 (555) 123-4567"
+          >
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="password">Password *</label>
+          <input 
+            type="password" 
+            class="form-input" 
+            id="password" 
+            name="password" 
+            placeholder="Create a strong password"
+            required
+            minlength="8"
+          >
+          <div class="password-requirements">
+            <h5>Password Requirements:</h5>
+            <ul id="passwordChecklist">
+              <li id="length">✗ At least 8 characters</li>
+              <li id="uppercase">✗ One uppercase letter</li>
+              <li id="lowercase">✗ One lowercase letter</li>
+              <li id="number">✗ One number</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="confirm_password">Confirm Password *</label>
+          <input 
+            type="password" 
+            class="form-input" 
+            id="confirm_password" 
+            name="confirm_password" 
+            placeholder="Confirm your password"
+            required
+          >
+        </div>
+
+        <button type="submit" class="btn btn-success btn-full" id="submitBtn">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+            <circle cx="8.5" cy="7" r="4"></circle>
+            <line x1="20" y1="8" x2="20" y2="14"></line>
+            <line x1="23" y1="11" x2="17" y2="11"></line>
+          </svg>
+          Create Caregiver Account
+        </button>
+      </form>
+      {% endif %}
+
+      <div class="register-links">
+        <p>
+          Already have a caregiver account? 
+          <a href="/caregiver_login">Sign In</a>
+        </p>
+        <p style="margin-top: var(--space-sm);">
+          <a href="/">← Back to Patient Portal</a>
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const passwordInput = document.getElementById('password');
+    const confirmPasswordInput = document.getElementById('confirm_password');
+    const submitBtn = document.getElementById('submitBtn');
+    const form = document.getElementById('registerForm');
+
+    // Password strength validation
+    passwordInput.addEventListener('input', function() {
+      const password = this.value;
+      const checks = {
+        length: password.length >= 8,
+        uppercase: /[A-Z]/.test(password),
+        lowercase: /[a-z]/.test(password),
+        number: /\d/.test(password)
+      };
+
+      Object.keys(checks).forEach(check => {
+        const element = document.getElementById(check);
+        if (checks[check]) {
+          element.classList.add('valid');
+          element.classList.remove('invalid');
+          element.textContent = element.textContent.replace('✗', '✓');
+        } else {
+          element.classList.add('invalid');
+          element.classList.remove('valid');
+          element.textContent = element.textContent.replace('✓', '✗');
+        }
+      });
+
+      validateForm();
+    });
+
+    // Confirm password validation
+    confirmPasswordInput.addEventListener('input', validateForm);
+
+    function validateForm() {
+      const password = passwordInput.value;
+      const confirmPassword = confirmPasswordInput.value;
+      
+      const isPasswordValid = password.length >= 8 && 
+                             /[A-Z]/.test(password) && 
+                             /[a-z]/.test(password) && 
+                             /\d/.test(password);
+      
+      const isConfirmValid = password === confirmPassword && confirmPassword.length > 0;
+      
+      if (isConfirmValid) {
+        confirmPasswordInput.style.borderColor = 'var(--accent-success)';
+      } else if (confirmPassword.length > 0) {
+        confirmPasswordInput.style.borderColor = 'var(--accent-danger)';
+      } else {
+        confirmPasswordInput.style.borderColor = 'var(--border-primary)';
+      }
+      
+      submitBtn.disabled = !(isPasswordValid && isConfirmValid);
+    }
+
+    // Form submission validation
+    form.addEventListener('submit', function(e) {
+      const caregiverId = document.getElementById('caregiver_id').value.trim();
+      const name = document.getElementById('name').value.trim();
+      const email = document.getElementById('email').value.trim();
+      const password = passwordInput.value;
+      const confirmPassword = confirmPasswordInput.value;
+
+      if (!caregiverId || !name || !email || !password) {
+        e.preventDefault();
+        alert('Please fill in all required fields');
+        return;
+      }
+
+      if (password !== confirmPassword) {
+        e.preventDefault();
+        alert('Passwords do not match');
+        return;
+      }
+
+      if (!/^[a-zA-Z0-9_]+$/.test(caregiverId)) {
+        e.preventDefault();
+        alert('Caregiver ID can only contain letters, numbers, and underscores');
+        return;
+      }
+
+      // Show loading state
+      submitBtn.disabled = true;
+      submitBtn.innerHTML = '<span>Creating Account...</span>';
+    });
+
+    // Auto-focus on caregiver ID field
+    document.addEventListener('DOMContentLoaded', function() {
+      document.getElementById('caregiver_id').focus();
+    });
+  </script>
+</body>
+</html>
+

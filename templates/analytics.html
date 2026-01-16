@@ -1,0 +1,859 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Analytics Dashboard - Alzheimer's Assistant</title>
+  <link rel="stylesheet" href="/static/styles.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    .analytics-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: var(--space-lg);
+      margin-bottom: var(--space-2xl);
+    }
+
+    .analytics-card {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-primary);
+      border-radius: var(--radius-2xl);
+      padding: var(--space-xl);
+      transition: all var(--transition-normal);
+    }
+
+    .analytics-card:hover {
+      transform: translateY(-2px);
+      box-shadow: var(--shadow-xl);
+      border-color: var(--border-focus);
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      gap: var(--space-md);
+      margin-bottom: var(--space-lg);
+    }
+
+    .card-icon {
+      width: 48px;
+      height: 48px;
+      border-radius: var(--radius-lg);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 24px;
+    }
+
+    .card-icon.overview { background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary)); }
+    .card-icon.recognition { background: linear-gradient(135deg, var(--accent-success), #059669); }
+    .card-icon.health { background: linear-gradient(135deg, var(--accent-info), #0891b2); }
+    .card-icon.cognitive { background: linear-gradient(135deg, var(--accent-warning), #d97706); }
+    .card-icon.mood { background: linear-gradient(135deg, #8b5cf6, #7c3aed); }
+    .card-icon.activity { background: linear-gradient(135deg, var(--accent-danger), #b91c1c); }
+
+    .card-title {
+      font-size: var(--text-lg);
+      font-weight: 600;
+      color: var(--text-primary);
+      margin: 0;
+    }
+
+    .card-subtitle {
+      font-size: var(--text-sm);
+      color: var(--text-muted);
+      margin: 0;
+    }
+
+    .overview-stats {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: var(--space-md);
+      margin-bottom: var(--space-lg);
+    }
+
+    .stat-box {
+      background: var(--bg-secondary);
+      border-radius: var(--radius-lg);
+      padding: var(--space-lg);
+      text-align: center;
+    }
+
+    .stat-number {
+      font-size: var(--text-2xl);
+      font-weight: 700;
+      color: var(--accent-primary);
+      margin-bottom: var(--space-sm);
+    }
+
+    .stat-label {
+      font-size: var(--text-sm);
+      color: var(--text-muted);
+    }
+
+    .chart-container {
+      position: relative;
+      height: 250px;
+      margin-bottom: var(--space-lg);
+    }
+
+    .chart-container.small {
+      height: 200px;
+    }
+
+    .insights-list {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+    }
+
+    .insight-item {
+      display: flex;
+      align-items: center;
+      gap: var(--space-md);
+      padding: var(--space-md);
+      background: var(--bg-secondary);
+      border-radius: var(--radius-lg);
+      margin-bottom: var(--space-md);
+    }
+
+    .insight-icon {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+      flex-shrink: 0;
+    }
+
+    .insight-icon.positive { background: var(--accent-success); }
+    .insight-icon.warning { background: var(--accent-warning); }
+    .insight-icon.info { background: var(--accent-info); }
+
+    .insight-text {
+      flex: 1;
+      font-size: var(--text-sm);
+      color: var(--text-secondary);
+    }
+
+    .trend-indicator {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      font-size: var(--text-sm);
+      font-weight: 500;
+      padding: var(--space-xs) var(--space-sm);
+      border-radius: var(--radius-sm);
+    }
+
+    .trend-up {
+      background: rgba(16, 185, 129, 0.2);
+      color: var(--accent-success);
+    }
+
+    .trend-down {
+      background: rgba(239, 68, 68, 0.2);
+      color: var(--accent-danger);
+    }
+
+    .trend-stable {
+      background: rgba(148, 163, 184, 0.2);
+      color: var(--text-muted);
+    }
+
+    .time-filter {
+      display: flex;
+      gap: var(--space-sm);
+      margin-bottom: var(--space-lg);
+    }
+
+    .filter-btn {
+      padding: var(--space-sm) var(--space-md);
+      background: var(--bg-secondary);
+      border: 1px solid var(--border-primary);
+      border-radius: var(--radius-md);
+      color: var(--text-secondary);
+      cursor: pointer;
+      transition: all var(--transition-fast);
+      font-size: var(--text-sm);
+    }
+
+    .filter-btn:hover,
+    .filter-btn.active {
+      background: var(--accent-primary);
+      color: white;
+      border-color: var(--accent-primary);
+    }
+
+    .summary-section {
+      background: linear-gradient(135deg, var(--bg-panel), var(--bg-secondary));
+      border: 1px solid var(--border-primary);
+      border-radius: var(--radius-2xl);
+      padding: var(--space-xl);
+      margin-bottom: var(--space-2xl);
+    }
+
+    .summary-title {
+      font-size: var(--text-2xl);
+      font-weight: 600;
+      color: var(--text-primary);
+      margin-bottom: var(--space-lg);
+      text-align: center;
+    }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: var(--space-lg);
+    }
+
+    .summary-item {
+      text-align: center;
+      padding: var(--space-lg);
+      background: var(--bg-tertiary);
+      border-radius: var(--radius-lg);
+    }
+
+    .summary-icon {
+      font-size: 48px;
+      margin-bottom: var(--space-md);
+    }
+
+    .summary-value {
+      font-size: var(--text-3xl);
+      font-weight: 700;
+      color: var(--accent-primary);
+      margin-bottom: var(--space-sm);
+    }
+
+    .summary-label {
+      font-size: var(--text-sm);
+      color: var(--text-muted);
+      margin-bottom: var(--space-sm);
+    }
+
+    .progress-bar {
+      width: 100%;
+      height: 8px;
+      background: var(--bg-primary);
+      border-radius: var(--radius-sm);
+      overflow: hidden;
+      margin-top: var(--space-sm);
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent-primary), var(--accent-secondary));
+      transition: width var(--transition-slow);
+    }
+
+    .activity-timeline {
+      max-height: 300px;
+      overflow-y: auto;
+    }
+
+    .timeline-item {
+      display: flex;
+      gap: var(--space-md);
+      padding: var(--space-md);
+      border-bottom: 1px solid var(--border-secondary);
+    }
+
+    .timeline-item:last-child {
+      border-bottom: none;
+    }
+
+    .timeline-time {
+      font-size: var(--text-xs);
+      color: var(--text-muted);
+      min-width: 60px;
+    }
+
+    .timeline-content {
+      flex: 1;
+      font-size: var(--text-sm);
+      color: var(--text-secondary);
+    }
+
+    .timeline-type {
+      display: inline-block;
+      padding: 2px 6px;
+      border-radius: var(--radius-sm);
+      font-size: var(--text-xs);
+      font-weight: 500;
+      margin-right: var(--space-sm);
+    }
+
+    .timeline-type.recognition { background: rgba(16, 185, 129, 0.2); color: var(--accent-success); }
+    .timeline-type.health { background: rgba(6, 182, 212, 0.2); color: var(--accent-info); }
+    .timeline-type.cognitive { background: rgba(245, 158, 11, 0.2); color: var(--accent-warning); }
+    .timeline-type.ai { background: rgba(139, 92, 246, 0.2); color: #8b5cf6; }
+
+    @media (max-width: 768px) {
+      .analytics-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .overview-stats {
+        grid-template-columns: 1fr;
+      }
+
+      .time-filter {
+        flex-wrap: wrap;
+      }
+
+      .chart-container {
+        height: 200px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="header">
+    <div class="brand">🧠 Alzheimer's Assistant</div>
+    <div class="user-info">Analytics for <strong>{{ user }}</strong></div>
+  </header>
+
+  <div class="container">
+    <div style="text-align: center; margin-bottom: var(--space-xl);">
+      <h1>📊 Analytics Dashboard</h1>
+      <p class="text-muted">Comprehensive insights into your activities, health trends, and cognitive performance.</p>
+    </div>
+
+    <!-- Summary Overview -->
+    <div class="summary-section">
+      <h2 class="summary-title">📈 Overview Summary</h2>
+      <div class="summary-grid">
+        <div class="summary-item">
+          <div class="summary-icon">👥</div>
+          <div class="summary-value" id="totalFaces">{{ faces_count }}</div>
+          <div class="summary-label">Registered Faces</div>
+          <div class="progress-bar">
+            <div class="progress-fill" style="width: 75%"></div>
+          </div>
+        </div>
+        <div class="summary-item">
+          <div class="summary-icon">💬</div>
+          <div class="summary-value" id="totalConversations">{{ conversations_count }}</div>
+          <div class="summary-label">Conversations</div>
+          <div class="progress-bar">
+            <div class="progress-fill" style="width: 60%"></div>
+          </div>
+        </div>
+        <div class="summary-item">
+          <div class="summary-icon">💊</div>
+          <div class="summary-value" id="totalHealthMetrics">{{ health_metrics_count }}</div>
+          <div class="summary-label">Health Records</div>
+          <div class="progress-bar">
+            <div class="progress-fill" style="width: 45%"></div>
+          </div>
+        </div>
+        <div class="summary-item">
+          <div class="summary-icon">🧩</div>
+          <div class="summary-value" id="totalAssessments">{{ assessments_count }}</div>
+          <div class="summary-label">Cognitive Tests</div>
+          <div class="progress-bar">
+            <div class="progress-fill" style="width: 80%"></div>
+          </div>
+        </div>
+        <div class="summary-item">
+          <div class="summary-icon">🤖</div>
+          <div class="summary-value" id="totalAIChats">{{ ai_chats_count }}</div>
+          <div class="summary-label">AI Interactions</div>
+          <div class="progress-bar">
+            <div class="progress-fill" style="width: 90%"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Time Filter -->
+    <div class="time-filter">
+      <button class="filter-btn active" onclick="setTimeFilter('7d')">7 Days</button>
+      <button class="filter-btn" onclick="setTimeFilter('30d')">30 Days</button>
+      <button class="filter-btn" onclick="setTimeFilter('90d')">90 Days</button>
+      <button class="filter-btn" onclick="setTimeFilter('1y')">1 Year</button>
+    </div>
+
+    <div class="analytics-grid">
+      <!-- Activity Overview -->
+      <div class="analytics-card">
+        <div class="card-header">
+          <div class="card-icon overview">📊</div>
+          <div>
+            <h3 class="card-title">Activity Overview</h3>
+            <p class="card-subtitle">Daily activity patterns</p>
+          </div>
+        </div>
+        <div class="chart-container">
+          <canvas id="activityChart"></canvas>
+        </div>
+        <div class="overview-stats">
+          <div class="stat-box">
+            <div class="stat-number" id="avgDaily">12</div>
+            <div class="stat-label">Avg Daily Actions</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-number" id="mostActive">Mon</div>
+            <div class="stat-label">Most Active Day</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Face Recognition Trends -->
+      <div class="analytics-card">
+        <div class="card-header">
+          <div class="card-icon recognition">👥</div>
+          <div>
+            <h3 class="card-title">Recognition Patterns</h3>
+            <p class="card-subtitle">Face recognition usage</p>
+          </div>
+        </div>
+        <div class="chart-container small">
+          <canvas id="recognitionChart"></canvas>
+        </div>
+        <div class="insights-list">
+          <div class="insight-item">
+            <div class="insight-icon positive">✓</div>
+            <div class="insight-text">
+              Recognition accuracy improved by 15% this week
+              <span class="trend-indicator trend-up">↗ +15%</span>
+            </div>
+          </div>
+          <div class="insight-item">
+            <div class="insight-icon info">ℹ</div>
+            <div class="insight-text">Most recognized: Family members (78%)</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Health Metrics -->
+      <div class="analytics-card">
+        <div class="card-header">
+          <div class="card-icon health">💊</div>
+          <div>
+            <h3 class="card-title">Health Trends</h3>
+            <p class="card-subtitle">Wellness tracking</p>
+          </div>
+        </div>
+        <div class="chart-container small">
+          <canvas id="healthChart"></canvas>
+        </div>
+        <div class="insights-list">
+          <div class="insight-item">
+            <div class="insight-icon positive">✓</div>
+            <div class="insight-text">
+              Medication adherence: 95%
+              <span class="trend-indicator trend-up">↗ +5%</span>
+            </div>
+          </div>
+          <div class="insight-item">
+            <div class="insight-icon warning">⚠</div>
+            <div class="insight-text">Blood pressure readings vary significantly</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Cognitive Performance -->
+      <div class="analytics-card">
+        <div class="card-header">
+          <div class="card-icon cognitive">🧩</div>
+          <div>
+            <h3 class="card-title">Cognitive Performance</h3>
+            <p class="card-subtitle">Memory & brain training</p>
+          </div>
+        </div>
+        <div class="chart-container small">
+          <canvas id="cognitiveChart"></canvas>
+        </div>
+        <div class="insights-list">
+          <div class="insight-item">
+            <div class="insight-icon positive">✓</div>
+            <div class="insight-text">
+              Average score improved to 78%
+              <span class="trend-indicator trend-up">↗ +8%</span>
+            </div>
+          </div>
+          <div class="insight-item">
+            <div class="insight-icon info">ℹ</div>
+            <div class="insight-text">Best performance: Memory games (85%)</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Mood Analysis -->
+      <div class="analytics-card">
+        <div class="card-header">
+          <div class="card-icon mood">😊</div>
+          <div>
+            <h3 class="card-title">Mood Analysis</h3>
+            <p class="card-subtitle">Emotional wellbeing</p>
+          </div>
+        </div>
+        <div class="chart-container small">
+          <canvas id="moodChart"></canvas>
+        </div>
+        <div class="insights-list">
+          <div class="insight-item">
+            <div class="insight-icon positive">✓</div>
+            <div class="insight-text">
+              Overall mood: Positive (68%)
+              <span class="trend-indicator trend-stable">→ Stable</span>
+            </div>
+          </div>
+          <div class="insight-item">
+            <div class="insight-icon info">ℹ</div>
+            <div class="insight-text">Best mood time: Morning hours</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Recent Activity Timeline -->
+      <div class="analytics-card">
+        <div class="card-header">
+          <div class="card-icon activity">📅</div>
+          <div>
+            <h3 class="card-title">Recent Activity</h3>
+            <p class="card-subtitle">Latest interactions</p>
+          </div>
+        </div>
+        <div class="activity-timeline" id="activityTimeline">
+          <div class="timeline-item">
+            <div class="timeline-time">10:30</div>
+            <div class="timeline-content">
+              <span class="timeline-type ai">AI Chat</span>
+              Had a conversation about family memories
+            </div>
+          </div>
+          <div class="timeline-item">
+            <div class="timeline-time">09:15</div>
+            <div class="timeline-content">
+              <span class="timeline-type health">Health</span>
+              Recorded blood pressure: 120/80
+            </div>
+          </div>
+          <div class="timeline-item">
+            <div class="timeline-time">08:45</div>
+            <div class="timeline-content">
+              <span class="timeline-type cognitive">Cognitive</span>
+              Completed memory card game (Score: 85%)
+            </div>
+          </div>
+          <div class="timeline-item">
+            <div class="timeline-time">08:00</div>
+            <div class="timeline-content">
+              <span class="timeline-type recognition">Recognition</span>
+              Successfully recognized John (Son)
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div style="text-align: center; margin-top: var(--space-xl);">
+      <a href="/dashboard" class="btn btn-secondary">← Back to Dashboard</a>
+      <a href="/health_monitor" class="btn btn-primary">💊 Health Monitor</a>
+      <a href="/cognitive_games" class="btn btn-primary">🧩 Memory Games</a>
+      <a href="/ai_companion" class="btn btn-primary">🤖 AI Companion</a>
+    </div>
+  </div>
+
+  <script>
+    let currentTimeFilter = '7d';
+    let charts = {};
+
+    // Initialize charts when page loads
+    document.addEventListener('DOMContentLoaded', function() {
+      initializeCharts();
+      loadAnalyticsData();
+    });
+
+    function setTimeFilter(filter) {
+      currentTimeFilter = filter;
+      
+      // Update active button
+      document.querySelectorAll('.filter-btn').forEach(btn => {
+        btn.classList.remove('active');
+      });
+      event.target.classList.add('active');
+      
+      // Reload data with new filter
+      loadAnalyticsData();
+    }
+
+    function initializeCharts() {
+      // Activity Overview Chart
+      const activityCtx = document.getElementById('activityChart').getContext('2d');
+      charts.activity = new Chart(activityCtx, {
+        type: 'line',
+        data: {
+          labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+          datasets: [{
+            label: 'Daily Activities',
+            data: [12, 15, 8, 18, 22, 10, 14],
+            borderColor: 'rgb(59, 130, 246)',
+            backgroundColor: 'rgba(59, 130, 246, 0.1)',
+            tension: 0.4,
+            fill: true
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: {
+              display: false
+            }
+          },
+          scales: {
+            y: {
+              beginAtZero: true,
+              grid: {
+                color: 'rgba(255, 255, 255, 0.1)'
+              },
+              ticks: {
+                color: 'rgba(255, 255, 255, 0.7)'
+              }
+            },
+            x: {
+              grid: {
+                color: 'rgba(255, 255, 255, 0.1)'
+              },
+              ticks: {
+                color: 'rgba(255, 255, 255, 0.7)'
+              }
+            }
+          }
+        }
+      });
+
+      // Recognition Chart
+      const recognitionCtx = document.getElementById('recognitionChart').getContext('2d');
+      charts.recognition = new Chart(recognitionCtx, {
+        type: 'doughnut',
+        data: {
+          labels: ['Successful', 'Failed', 'Unknown'],
+          datasets: [{
+            data: [78, 15, 7],
+            backgroundColor: [
+              'rgb(16, 185, 129)',
+              'rgb(239, 68, 68)',
+              'rgb(148, 163, 184)'
+            ]
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: {
+              position: 'bottom',
+              labels: {
+                color: 'rgba(255, 255, 255, 0.7)',
+                padding: 10,
+                font: {
+                  size: 12
+                }
+              }
+            }
+          }
+        }
+      });
+
+      // Health Chart
+      const healthCtx = document.getElementById('healthChart').getContext('2d');
+      charts.health = new Chart(healthCtx, {
+        type: 'bar',
+        data: {
+          labels: ['BP', 'HR', 'Weight', 'Sleep', 'Mood'],
+          datasets: [{
+            label: 'Health Metrics',
+            data: [85, 92, 78, 88, 90],
+            backgroundColor: [
+              'rgba(239, 68, 68, 0.8)',
+              'rgba(245, 158, 11, 0.8)',
+              'rgba(6, 182, 212, 0.8)',
+              'rgba(59, 130, 246, 0.8)',
+              'rgba(139, 92, 246, 0.8)'
+            ]
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: {
+              display: false
+            }
+          },
+          scales: {
+            y: {
+              beginAtZero: true,
+              max: 100,
+              grid: {
+                color: 'rgba(255, 255, 255, 0.1)'
+              },
+              ticks: {
+                color: 'rgba(255, 255, 255, 0.7)'
+              }
+            },
+            x: {
+              grid: {
+                color: 'rgba(255, 255, 255, 0.1)'
+              },
+              ticks: {
+                color: 'rgba(255, 255, 255, 0.7)'
+              }
+            }
+          }
+        }
+      });
+
+      // Cognitive Chart
+      const cognitiveCtx = document.getElementById('cognitiveChart').getContext('2d');
+      charts.cognitive = new Chart(cognitiveCtx, {
+        type: 'radar',
+        data: {
+          labels: ['Memory', 'Attention', 'Processing', 'Recall', 'Recognition'],
+          datasets: [{
+            label: 'Cognitive Scores',
+            data: [78, 85, 72, 80, 88],
+            borderColor: 'rgb(245, 158, 11)',
+            backgroundColor: 'rgba(245, 158, 11, 0.2)',
+            pointBackgroundColor: 'rgb(245, 158, 11)'
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: {
+              display: false
+            }
+          },
+          scales: {
+            r: {
+              beginAtZero: true,
+              max: 100,
+              grid: {
+                color: 'rgba(255, 255, 255, 0.1)'
+              },
+              pointLabels: {
+                color: 'rgba(255, 255, 255, 0.7)',
+                font: {
+                  size: 10
+                }
+              },
+              ticks: {
+                color: 'rgba(255, 255, 255, 0.5)',
+                backdropColor: 'transparent'
+              }
+            }
+          }
+        }
+      });
+
+      // Mood Chart
+      const moodCtx = document.getElementById('moodChart').getContext('2d');
+      charts.mood = new Chart(moodCtx, {
+        type: 'polarArea',
+        data: {
+          labels: ['Very Happy', 'Happy', 'Neutral', 'Sad', 'Very Sad'],
+          datasets: [{
+            data: [25, 43, 20, 8, 4],
+            backgroundColor: [
+              'rgba(16, 185, 129, 0.8)',
+              'rgba(34, 197, 94, 0.8)',
+              'rgba(148, 163, 184, 0.8)',
+              'rgba(251, 146, 60, 0.8)',
+              'rgba(239, 68, 68, 0.8)'
+            ]
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: {
+              position: 'bottom',
+              labels: {
+                color: 'rgba(255, 255, 255, 0.7)',
+                padding: 8,
+                font: {
+                  size: 10
+                }
+              }
+            }
+          },
+          scales: {
+            r: {
+              grid: {
+                color: 'rgba(255, 255, 255, 0.1)'
+              },
+              ticks: {
+                color: 'rgba(255, 255, 255, 0.5)',
+                backdropColor: 'transparent'
+              }
+            }
+          }
+        }
+      });
+    }
+
+    async function loadAnalyticsData() {
+      try {
+        const response = await fetch('/api/analytics/overview');
+        const data = await response.json();
+
+        if (response.ok) {
+          updateSummaryStats(data);
+          updateCharts(data);
+        }
+      } catch (error) {
+        console.error('Failed to load analytics data:', error);
+      }
+    }
+
+    function updateSummaryStats(data) {
+      document.getElementById('totalFaces').textContent = data.faces_registered || 0;
+      document.getElementById('totalConversations').textContent = data.total_conversations || 0;
+      document.getElementById('totalHealthMetrics').textContent = data.health_metrics_tracked || 0;
+      document.getElementById('totalAssessments').textContent = data.cognitive_assessments_completed || 0;
+      document.getElementById('totalAIChats').textContent = data.ai_interactions || 0;
+    }
+
+    function updateCharts(data) {
+      // Update activity chart with real data
+      if (data.daily_activity) {
+        charts.activity.data.datasets[0].data = data.daily_activity;
+        charts.activity.update();
+      }
+
+      // Update mood chart with real data
+      if (data.mood_distribution) {
+        const moodData = [
+          data.mood_distribution.very_happy || 0,
+          data.mood_distribution.happy || 0,
+          data.mood_distribution.neutral || 0,
+          data.mood_distribution.sad || 0,
+          data.mood_distribution.very_sad || 0
+        ];
+        charts.mood.data.datasets[0].data = moodData;
+        charts.mood.update();
+      }
+
+      // Update cognitive chart with average score
+      if (data.average_cognitive_score) {
+        const score = data.average_cognitive_score;
+        charts.cognitive.data.datasets[0].data = [score, score, score, score, score];
+        charts.cognitive.update();
+      }
+    }
+
+    // Auto-refresh data every 5 minutes
+    setInterval(loadAnalyticsData, 5 * 60 * 1000);
+  </script>
+</body>
+</html>

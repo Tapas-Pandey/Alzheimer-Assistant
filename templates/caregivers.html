@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Caregivers</title>
+  <style>
+    :root { --bg:#0f172a; --panel:#0b1220; --text:#e5e7eb; --muted:#9ca3af; --primary:#3b82f6; --accent:#22d3ee; --danger:#ef4444; }
+    * { box-sizing: border-box; }
+    body { margin:0; font-family: system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, Noto Sans, Helvetica Neue, Arial; background: radial-gradient(1200px 600px at 20% -10%, #1f2937 0%, transparent 60%), radial-gradient(1200px 600px at 120% 10%, #0b2a38 0%, transparent 60%), var(--bg); color: var(--text); min-height:100vh; }
+    header { display:flex; align-items:center; justify-content:space-between; padding:18px 22px; border-bottom:1px solid rgba(255,255,255,0.08); background: linear-gradient(180deg, rgba(255,255,255,0.06), rgba(255,255,255,0)); }
+    .brand { font-weight:700; letter-spacing:0.4px; }
+    .container { padding:24px; max-width:900px; margin:0 auto; }
+    h1 { font-size:24px; margin-bottom:16px; }
+    ul { list-style:none; padding:0; margin:0; }
+    li { background:linear-gradient(180deg, rgba(255,255,255,0.04), rgba(255,255,255,0.02)); border:1px solid rgba(255,255,255,0.08); border-radius:14px; padding:14px; margin-bottom:12px; display:flex; justify-content:space-between; align-items:center; }
+    .btn { display:inline-block; text-decoration:none; color:white; background: linear-gradient(135deg, var(--primary), #2563eb); padding:8px 12px; border-radius:8px; font-weight:600; transition: filter .2s, transform .06s; }
+    .btn:hover { filter: brightness(1.05); }
+    .btn:active { transform: translateY(1px); }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">Alzheimer's Assistant</div>
+  </header>
+  <div class="container">
+    <h1>Caregivers</h1>
+    <ul>
+      {% for cg in caregivers %}
+      <li>
+        <span>{{ cg.name }} ({{ cg.email }})</span>
+      </li>
+      {% endfor %}
+    </ul>
+    <a class="btn" href="{{ url_for('add_caregiver') }}">+ Add Caregiver</a>
+    <a class="btn" style="background:linear-gradient(135deg,#10b981,#059669);" href="{{ url_for('dashboard') }}">Back</a>
+  </div>
+</body>
+</html>

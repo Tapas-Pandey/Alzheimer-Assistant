@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{ user }}'s Gallery - Alzheimer's Assistant</title>
+  <link rel="stylesheet" href="/static/styles.css">
+  <style>
+    /* Gallery-specific styles */
+    .gallery-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: var(--space-xl);
+      flex-wrap: wrap;
+      gap: var(--space-md);
+    }
+    
+    .gallery-title {
+      font-size: var(--text-3xl);
+      margin: 0;
+      background: linear-gradient(135deg, var(--text-primary), var(--accent-primary));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    
+    .gallery-stats {
+      display: flex;
+      gap: var(--space-lg);
+      align-items: center;
+    }
+    
+    .stat-badge {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-primary);
+      border-radius: var(--radius-lg);
+      padding: var(--space-sm) var(--space-md);
+      font-size: var(--text-sm);
+      color: var(--text-muted);
+    }
+    
+    .stat-badge .number {
+      color: var(--accent-primary);
+      font-weight: 600;
+    }
+    
+    .gallery-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+      gap: var(--space-lg);
+    }
+    
+    .face-card {
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.04), rgba(255, 255, 255, 0.02));
+      border: 1px solid var(--border-primary);
+      border-radius: var(--radius-2xl);
+      padding: var(--space-lg);
+      box-shadow: var(--shadow-lg), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+      backdrop-filter: blur(8px);
+      transition: all var(--transition-normal);
+      position: relative;
+      overflow: hidden;
+    }
+    
+    .face-card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 3px;
+      background: linear-gradient(90deg, var(--accent-primary), var(--accent-info));
+      transform: scaleX(0);
+      transition: transform var(--transition-normal);
+    }
+    
+    .face-card:hover {
+      transform: translateY(-4px);
+      box-shadow: var(--shadow-xl), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      border-color: var(--border-focus);
+    }
+    
+    .face-card:hover::before {
+      transform: scaleX(1);
+    }
+    
+    .face-image {
+      width: 100%;
+      height: 200px;
+      object-fit: cover;
+      border-radius: var(--radius-lg);
+      margin-bottom: var(--space-lg);
+      cursor: pointer;
+      transition: transform var(--transition-normal);
+    }
+    
+    .face-image:hover {
+      transform: scale(1.02);
+    }
+    
+    .face-info {
+      margin-bottom: var(--space-lg);
+    }
+    
+    .face-name {
+      font-size: var(--text-xl);
+      font-weight: 600;
+      color: var(--text-primary);
+      margin-bottom: var(--space-sm);
+    }
+    
+    .face-relation {
+      color: var(--text-muted);
+      font-size: var(--text-sm);
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+    
+    .face-relation::before {
+      content: '👤';
+      font-size: var(--text-sm);
+    }
+    
+    .face-actions {
+      display: flex;
+      gap: var(--space-sm);
+    }
+    
+    .face-actions .btn {
+      flex: 1;
+      justify-content: center;
+      font-size: var(--text-xs);
+      padding: var(--space-sm) var(--space-md);
+    }
+    
+    .empty-state {
+      text-align: center;
+      padding: var(--space-2xl);
+      color: var(--text-muted);
+    }
+    
+    .empty-state-icon {
+      font-size: 4rem;
+      margin-bottom: var(--space-lg);
+      opacity: 0.5;
+    }
+    
+    .empty-state h3 {
+      font-size: var(--text-xl);
+      margin-bottom: var(--space-md);
+      color: var(--text-secondary);
+    }
+    
+    .empty-state p {
+      margin-bottom: var(--space-lg);
+      max-width: 400px;
+      margin-left: auto;
+      margin-right: auto;
+    }
+    
+    .view-toggle {
+      display: flex;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-primary);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+    }
+    
+    .view-toggle button {
+      background: transparent;
+      border: none;
+      padding: var(--space-sm) var(--space-md);
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: all var(--transition-fast);
+    }
+    
+    .view-toggle button.active {
+      background: var(--accent-primary);
+      color: white;
+    }
+    
+    .view-toggle button:hover:not(.active) {
+      background: var(--bg-secondary);
+      color: var(--text-primary);
+    }
+    
+    @media (max-width: 768px) {
+      .gallery-header {
+        flex-direction: column;
+        align-items: stretch;
+      }
+      
+      .gallery-stats {
+        justify-content: center;
+      }
+      
+      .gallery-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="header">
+    <div class="brand">🧠 Alzheimer's Assistant</div>
+    <a class="btn btn-ghost" href="/dashboard">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
+        <polyline points="9,22 9,12 15,12 15,22"></polyline>
+      </svg>
+      Back to Dashboard
+    </a>
+  </header>
+  
+  <div class="container">
+    <div class="gallery-header">
+      <h1 class="gallery-title">{{ user }}'s Gallery</h1>
+      <div class="gallery-stats">
+        <div class="stat-badge">
+          <span class="number">{{ faces|length }}</span> faces registered
+        </div>
+        <div class="view-toggle">
+          <button class="active" onclick="toggleView('grid')" aria-label="Grid view">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="3" y="3" width="7" height="7"></rect>
+              <rect x="14" y="3" width="7" height="7"></rect>
+              <rect x="14" y="14" width="7" height="7"></rect>
+              <rect x="3" y="14" width="7" height="7"></rect>
+            </svg>
+          </button>
+          <button onclick="toggleView('list')" aria-label="List view">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <line x1="8" y1="6" x2="21" y2="6"></line>
+              <line x1="8" y1="12" x2="21" y2="12"></line>
+              <line x1="8" y1="18" x2="21" y2="18"></line>
+              <line x1="3" y1="6" x2="3.01" y2="6"></line>
+              <line x1="3" y1="12" x2="3.01" y2="12"></line>
+              <line x1="3" y1="18" x2="3.01" y2="18"></line>
+            </svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    {% if faces %}
+      <div class="gallery-grid" id="gallery-container">
+        {% for face in faces %}
+        <article class="face-card">
+          <img 
+            src="/photos/{{ user }}/{{ face.photo }}" 
+            alt="{{ face.name }} photo"
+            class="face-image"
+            loading="lazy"
+            onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"
+          >
+          <div class="face-image-placeholder" style="display: none; width: 100%; height: 200px; background: var(--bg-secondary); border-radius: var(--radius-lg); align-items: center; justify-content: center; color: var(--text-muted); font-size: var(--text-sm);">
+            <div style="text-align: center;">
+              <div style="font-size: 2rem; margin-bottom: var(--space-sm);">📷</div>
+              <div>Image not available</div>
+            </div>
+          </div>
+          
+          <div class="face-info">
+            <h3 class="face-name">{{ face.name }}</h3>
+            <div class="face-relation">{{ face.relation }}</div>
+          </div>
+          
+          <div class="face-actions">
+            <a class="btn btn-primary" href="/edit_face/{{ loop.index0 }}">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
+                <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
+              </svg>
+              Edit
+            </a>
+            <a class="btn btn-danger" href="/delete_face/{{ loop.index0 }}" 
+               onclick="return confirm('Are you sure you want to delete {{ face.name }}? This action cannot be undone.')">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polyline points="3,6 5,6 21,6"></polyline>
+                <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                <line x1="10" y1="11" x2="10" y2="17"></line>
+                <line x1="14" y1="11" x2="14" y2="17"></line>
+              </svg>
+              Delete
+            </a>
+          </div>
+        </article>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="empty-state">
+        <div class="empty-state-icon">👥</div>
+        <h3>No faces registered yet</h3>
+        <p>Start building your recognition database by registering faces of people you know. This will help the system identify them when you use the camera.</p>
+        <a href="/register_face" class="btn btn-primary">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+            <circle cx="8.5" cy="7" r="4"></circle>
+            <line x1="20" y1="8" x2="20" y2="14"></line>
+            <line x1="23" y1="11" x2="17" y2="11"></line>
+          </svg>
+          Register Your First Face
+        </a>
+      </div>
+    {% endif %}
+  </div>
+
+  <script src="/static/enhanced.js"></script>
+  <script>
+    // Gallery-specific functionality
+    function toggleView(viewType) {
+      const container = document.getElementById('gallery-container');
+      const buttons = document.querySelectorAll('.view-toggle button');
+      
+      buttons.forEach(btn => btn.classList.remove('active'));
+      event.target.closest('button').classList.add('active');
+      
+      if (viewType === 'list') {
+        container.style.gridTemplateColumns = '1fr';
+        container.style.maxWidth = '800px';
+        container.style.margin = '0 auto';
+      } else {
+        container.style.gridTemplateColumns = 'repeat(auto-fill, minmax(300px, 1fr))';
+        container.style.maxWidth = '';
+        container.style.margin = '';
+      }
+    }
+
+    // Add search functionality
+    document.addEventListener('DOMContentLoaded', function() {
+      // Add search bar if there are faces
+      const faces = document.querySelectorAll('.face-card');
+      if (faces.length > 5) {
+        const searchContainer = document.createElement('div');
+        searchContainer.style.cssText = `
+          margin-bottom: var(--space-xl);
+          max-width: 400px;
+          margin-left: auto;
+          margin-right: auto;
+        `;
+        
+        const searchInput = document.createElement('input');
+        searchInput.type = 'text';
+        searchInput.placeholder = 'Search faces...';
+        searchInput.className = 'form-input';
+        searchInput.style.cssText = `
+          width: 100%;
+          padding: var(--space-md) var(--space-lg);
+          border: 1px solid var(--border-primary);
+          border-radius: var(--radius-lg);
+          background: var(--bg-panel);
+          color: var(--text-primary);
+          font-size: var(--text-base);
+        `;
+        
+        searchInput.addEventListener('input', function() {
+          const searchTerm = this.value.toLowerCase();
+          faces.forEach(card => {
+            const name = card.querySelector('.face-name').textContent.toLowerCase();
+            const relation = card.querySelector('.face-relation').textContent.toLowerCase();
+            const matches = name.includes(searchTerm) || relation.includes(searchTerm);
+            card.style.display = matches ? 'block' : 'none';
+          });
+        });
+        
+        searchContainer.appendChild(searchInput);
+        document.querySelector('.gallery-header').appendChild(searchContainer);
+      }
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Manage Caregivers - Alzheimer's Assistant</title>
+  <link rel="stylesheet" href="/static/styles.css">
+  <style>
+    .manage-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: var(--space-xl);
+      margin-bottom: var(--space-2xl);
+    }
+
+    .manage-section {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-primary);
+      border-radius: var(--radius-2xl);
+      padding: var(--space-xl);
+    }
+
+    .section-header {
+      display: flex;
+      align-items: center;
+      gap: var(--space-md);
+      margin-bottom: var(--space-lg);
+      padding-bottom: var(--space-md);
+      border-bottom: 1px solid var(--border-secondary);
+    }
+
+    .section-icon {
+      width: 48px;
+      height: 48px;
+      border-radius: var(--radius-lg);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 24px;
+    }
+
+    .section-icon.add { background: linear-gradient(135deg, var(--accent-success), #059669); }
+    .section-icon.pending { background: linear-gradient(135deg, var(--accent-warning), #d97706); }
+    .section-icon.approved { background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary)); }
+
+    .section-title {
+      font-size: var(--text-lg);
+      font-weight: 600;
+      color: var(--text-primary);
+      margin: 0;
+    }
+
+    .add-caregiver-form {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+    }
+
+    .form-row {
+      display: flex;
+      gap: var(--space-sm);
+    }
+
+    .caregiver-item {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border-primary);
+      border-radius: var(--radius-lg);
+      padding: var(--space-lg);
+      margin-bottom: var(--space-md);
+      transition: all var(--transition-normal);
+    }
+
+    .caregiver-item:hover {
+      transform: translateY(-2px);
+      box-shadow: var(--shadow-lg);
+      border-color: var(--border-focus);
+    }
+
+    .caregiver-item.pending {
+      border-left: 4px solid var(--accent-warning);
+      background: rgba(245, 158, 11, 0.05);
+    }
+
+    .caregiver-item.approved {
+      border-left: 4px solid var(--accent-success);
+      background: rgba(16, 185, 129, 0.05);
+    }
+
+    .caregiver-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: var(--space-sm);
+    }
+
+    .caregiver-info h4 {
+      font-size: var(--text-md);
+      font-weight: 600;
+      color: var(--text-primary);
+      margin-bottom: var(--space-xs);
+    }
+
+    .caregiver-email {
+      font-size: var(--text-sm);
+      color: var(--text-muted);
+      margin-bottom: var(--space-xs);
+    }
+
+    .caregiver-relationship {
+      font-size: var(--text-sm);
+      color: var(--accent-primary);
+      font-weight: 500;
+    }
+
+    .caregiver-date {
+      font-size: var(--text-xs);
+      color: var(--text-muted);
+      margin-top: var(--space-sm);
+    }
+
+    .caregiver-actions {
+      display: flex;
+      gap: var(--space-sm);
+      margin-top: var(--space-md);
+    }
+
+    .no-items {
+      text-align: center;
+      padding: var(--space-2xl);
+      color: var(--text-muted);
+    }
+
+    .no-items-icon {
+      font-size: 48px;
+      margin-bottom: var(--space-md);
+    }
+
+    .status-badge {
+      display: inline-block;
+      padding: var(--space-xs) var(--space-sm);
+      border-radius: var(--radius-sm);
+      font-size: var(--text-xs);
+      font-weight: 500;
+    }
+
+    .status-badge.pending {
+      background: rgba(245, 158, 11, 0.2);
+      color: var(--accent-warning);
+    }
+
+    .status-badge.approved {
+      background: rgba(16, 185, 129, 0.2);
+      color: var(--accent-success);
+    }
+
+    .info-box {
+      background: rgba(6, 182, 212, 0.1);
+      border: 1px solid var(--accent-info);
+      border-radius: var(--radius-lg);
+      padding: var(--space-md);
+      margin-bottom: var(--space-lg);
+    }
+
+    .info-box h4 {
+      color: var(--accent-info);
+      font-size: var(--text-sm);
+      font-weight: 600;
+      margin-bottom: var(--space-sm);
+    }
+
+    .info-box p {
+      color: var(--text-muted);
+      font-size: var(--text-xs);
+      margin: 0;
+      line-height: 1.4;
+    }
+
+    .quick-actions {
+      display: flex;
+      gap: var(--space-md);
+      justify-content: center;
+      margin-top: var(--space-xl);
+      flex-wrap: wrap;
+    }
+
+    @media (max-width: 768px) {
+      .manage-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .form-row {
+        flex-direction: column;
+      }
+
+      .caregiver-header {
+        flex-direction: column;
+        gap: var(--space-sm);
+      }
+
+      .caregiver-actions {
+        flex-direction: column;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="header">
+    <div class="brand">🧠 Alzheimer's Assistant</div>
+    <div class="user-info">Caregiver Management for <strong>{{ user }}</strong></div>
+  </header>
+
+  <div class="container">
+    <div style="text-align: center; margin-bottom: var(--space-xl);">
+      <h1>👥 Manage Caregivers</h1>
+      <p class="text-muted">Add trusted caregivers who can monitor your health and activities. You control who has access to your data.</p>
+    </div>
+
+    <div class="info-box">
+      <h4>🔒 Privacy & Security</h4>
+      <p>
+        You have complete control over who can access your data. Caregivers must be approved by you before they can view any information. 
+        You can revoke access at any time, and all data access is logged for your security.
+      </p>
+    </div>
+
+    <div class="manage-grid">
+      <!-- Add New Caregiver -->
+      <div class="manage-section">
+        <div class="section-header">
+          <div class="section-icon add">➕</div>
+          <h2 class="section-title">Add New Caregiver</h2>
+        </div>
+
+        <form class="add-caregiver-form" id="addCaregiverForm">
+          <div class="form-group">
+            <label class="form-label">Caregiver ID *</label>
+            <input 
+              type="text" 
+              class="form-input" 
+              id="caregiverId" 
+              placeholder="Enter caregiver's ID"
+              required
+            >
+            <small style="color: var(--text-muted); font-size: var(--text-xs);">
+              Ask your caregiver for their unique Caregiver ID
+            </small>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Relationship</label>
+            <select class="form-input" id="relationship">
+              <option value="Family Member">Family Member</option>
+              <option value="Professional Caregiver">Professional Caregiver</option>
+              <option value="Nurse">Nurse</option>
+              <option value="Doctor">Doctor</option>
+              <option value="Friend">Friend</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+
+          <button type="submit" class="btn btn-success btn-full">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+              <circle cx="8.5" cy="7" r="4"></circle>
+              <line x1="20" y1="8" x2="20" y2="14"></line>
+              <line x1="23" y1="11" x2="17" y2="11"></line>
+            </svg>
+            Send Caregiver Request
+          </button>
+        </form>
+      </div>
+
+      <!-- Pending Requests -->
+      <div class="manage-section">
+        <div class="section-header">
+          <div class="section-icon pending">⏳</div>
+          <h2 class="section-title">Pending Requests ({{ pending_requests|length }})</h2>
+        </div>
+
+        <div id="pendingRequests">
+          {% if pending_requests %}
+            {% for request in pending_requests %}
+            <div class="caregiver-item pending">
+              <div class="caregiver-header">
+                <div class="caregiver-info">
+                  <h4>{{ request[1] }}</h4>
+                  <div class="caregiver-email">{{ request[2] }}</div>
+                  <div class="caregiver-relationship">{{ request[3] }}</div>
+                </div>
+                <div class="status-badge pending">Pending</div>
+              </div>
+              <div class="caregiver-date">Requested: {{ request[4][:10] }}</div>
+              <div class="caregiver-actions">
+                <button class="btn btn-success btn-sm" onclick="approveCaregiver('{{ request[0] }}', true)">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <polyline points="20,6 9,17 4,12"></polyline>
+                  </svg>
+                  Approve
+                </button>
+                <button class="btn btn-danger btn-sm" onclick="approveCaregiver('{{ request[0] }}', false)">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <line x1="18" y1="6" x2="6" y2="18"></line>
+                    <line x1="6" y1="6" x2="18" y2="18"></line>
+                  </svg>
+                  Deny
+                </button>
+              </div>
+            </div>
+            {% endfor %}
+          {% else %}
+            <div class="no-items">
+              <div class="no-items-icon">📭</div>
+              <p>No pending caregiver requests</p>
+            </div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    <!-- Approved Caregivers -->
+    <div class="manage-section">
+      <div class="section-header">
+        <div class="section-icon approved">✅</div>
+        <h2 class="section-title">Approved Caregivers ({{ approved_caregivers|length }})</h2>
+      </div>
+
+      <div id="approvedCaregivers">
+        {% if approved_caregivers %}
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: var(--space-md);">
+            {% for caregiver in approved_caregivers %}
+            <div class="caregiver-item approved">
+              <div class="caregiver-header">
+                <div class="caregiver-info">
+                  <h4>{{ caregiver[1] }}</h4>
+                  <div class="caregiver-email">{{ caregiver[2] }}</div>
+                  <div class="caregiver-relationship">{{ caregiver[3] }}</div>
+                </div>
+                <div class="status-badge approved">Active</div>
+              </div>
+              <div class="caregiver-actions">
+                <button class="btn btn-info btn-sm" onclick="viewCaregiverAccess('{{ caregiver[0] }}')">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                    <circle cx="12" cy="12" r="3"></circle>
+                  </svg>
+                  View Access
+                </button>
+                <button class="btn btn-danger btn-sm" onclick="removeCaregiver('{{ caregiver[0] }}')">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <polyline points="3,6 5,6 21,6"></polyline>
+                    <path d="M19,6v14a2,2,0,0,1-2,2H7a2,2,0,0,1-2-2V6m3,0V4a2,2,0,0,1,2-2h4a2,2,0,0,1,2,2V6"></path>
+                  </svg>
+                  Remove
+                </button>
+              </div>
+            </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          <div class="no-items">
+            <div class="no-items-icon">👥</div>
+            <p>No approved caregivers yet</p>
+            <p style="font-size: var(--text-xs);">Add caregivers using the form above</p>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="quick-actions">
+      <a href="/dashboard" class="btn btn-secondary">← Back to Dashboard</a>
+      <a href="/family_portal" class="btn btn-primary">👨‍👩‍👧‍👦 Family Portal</a>
+      <button class="btn btn-info" onclick="refreshPage()">🔄 Refresh</button>
+    </div>
+  </div>
+
+  <script>
+    // Handle add caregiver form
+    document.getElementById('addCaregiverForm').addEventListener('submit', async function(e) {
+      e.preventDefault();
+      
+      const caregiverId = document.getElementById('caregiverId').value.trim();
+      const relationship = document.getElementById('relationship').value;
+      
+      if (!caregiverId) {
+        showNotification('Please enter a caregiver ID', 'error');
+        return;
+      }
+      
+      try {
+        const response = await fetch('/api/caregiver/request', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            caregiver_id: caregiverId,
+            relationship: relationship
+          })
+        });
+        
+        const data = await response.json();
+        
+        if (response.ok) {
+          showNotification(data.message, 'success');
+          document.getElementById('addCaregiverForm').reset();
+          setTimeout(() => {
+            window.location.reload();
+          }, 2000);
+        } else {
+          showNotification(data.error, 'error');
+        }
+      } catch (error) {
+        showNotification('Network error. Please try again.', 'error');
+      }
+    });
+
+    async function approveCaregiver(caregiverId, approve) {
+      const action = approve ? 'approve' : 'deny';
+      
+      if (!confirm(`Are you sure you want to ${action} this caregiver request?`)) {
+        return;
+      }
+      
+      try {
+        const response = await fetch('/api/caregiver/approve', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            caregiver_id: caregiverId,
+            approve: approve
+          })
+        });
+        
+        const data = await response.json();
+        
+        if (response.ok) {
+          showNotification(data.message, 'success');
+          setTimeout(() => {
+            window.location.reload();
+          }, 1500);
+        } else {
+          showNotification(data.error, 'error');
+        }
+      } catch (error) {
+        showNotification('Network error. Please try again.', 'error');
+      }
+    }
+
+    function removeCaregiver(caregiverId) {
+      if (confirm('Are you sure you want to remove this caregiver? They will lose access to your data immediately.')) {
+        approveCaregiver(caregiverId, false);
+      }
+    }
+
+    function viewCaregiverAccess(caregiverId) {
+      showNotification(`Viewing access details for ${caregiverId}`, 'info');
+      // This would show detailed access logs and permissions
+    }
+
+    function refreshPage() {
+      window.location.reload();
+    }
+
+    function showNotification(message, type) {
+      const notification = document.createElement('div');
+      notification.style.cssText = `
+        position: fixed;
+        top: 20px;
+        right: 20px;
+        padding: 12px 20px;
+        border-radius: 8px;
+        color: white;
+        font-weight: 500;
+        z-index: 1000;
+        animation: slideIn 0.3s ease-out;
+        background: ${getNotificationColor(type)};
+      `;
+      notification.textContent = message;
+
+      document.body.appendChild(notification);
+
+      setTimeout(() => {
+        notification.style.animation = 'slideOut 0.3s ease-out';
+        setTimeout(() => {
+          if (document.body.contains(notification)) {
+            document.body.removeChild(notification);
+          }
+        }, 300);
+      }, 4000);
+    }
+
+    function getNotificationColor(type) {
+      switch(type) {
+        case 'success': return 'var(--accent-success)';
+        case 'error': return 'var(--accent-danger)';
+        case 'warning': return 'var(--accent-warning)';
+        case 'info': return 'var(--accent-info)';
+        default: return 'var(--accent-primary)';
+      }
+    }
+
+    // Add CSS for notifications
+    const style = document.createElement('style');
+    style.textContent = `
+      @keyframes slideIn {
+        from { transform: translateX(100%); opacity: 0; }
+        to { transform: translateX(0); opacity: 1; }
+      }
+      @keyframes slideOut {
+        from { transform: translateX(0); opacity: 1; }
+        to { transform: translateX(100%); opacity: 0; }
+      }
+    `;
+    document.head.appendChild(style);
+  </script>
+</body>
+</html>
+

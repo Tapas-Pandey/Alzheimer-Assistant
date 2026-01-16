@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Add Caregiver</title>
+  <style>
+    :root { --bg:#0f172a; --panel:#0b1220; --text:#e5e7eb; --muted:#9ca3af; --primary:#3b82f6; --accent:#22d3ee; --danger:#ef4444; }
+    body { margin:0; font-family: system-ui, sans-serif; background: var(--bg); color: var(--text); min-height:100vh; display:flex; flex-direction:column; align-items:center; justify-content:center; }
+    form { background:linear-gradient(180deg, rgba(255,255,255,0.04), rgba(255,255,255,0.02)); border:1px solid rgba(255,255,255,0.08); border-radius:14px; padding:24px; width:100%; max-width:400px; box-shadow: 0 10px 24px rgba(0,0,0,0.3); }
+    h1 { margin-bottom:18px; }
+    input { width:100%; padding:12px; margin-bottom:12px; border-radius:10px; border:1px solid rgba(255,255,255,0.08); background:#1e293b; color:white; }
+    .btn { display:inline-block; text-decoration:none; color:white; background: linear-gradient(135deg, var(--primary), #2563eb); padding:12px 14px; border-radius:10px; font-weight:600; width:100%; text-align:center; }
+    .btn:hover { filter: brightness(1.05); }
+  </style>
+</head>
+<body>
+  <form method="post">
+    <h1>Add Caregiver</h1>
+    <input type="text" name="name" placeholder="Caregiver Name" required>
+    <input type="email" name="email" placeholder="Caregiver Email" required>
+    <button class="btn" type="submit">Save</button>
+  </form>
+</body>
+</html>

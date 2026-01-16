@@ -1,0 +1,1252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Memory Games - Alzheimer's Assistant</title>
+  <link rel="stylesheet" href="/static/styles.css">
+  <style>
+    .games-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: var(--space-lg);
+      margin-bottom: var(--space-2xl);
+    }
+
+    .game-card {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-primary);
+      border-radius: var(--radius-2xl);
+      padding: var(--space-xl);
+      transition: all var(--transition-normal);
+      cursor: pointer;
+    }
+
+    .game-card:hover {
+      transform: translateY(-4px);
+      box-shadow: var(--shadow-xl);
+      border-color: var(--border-focus);
+    }
+
+    .game-header {
+      display: flex;
+      align-items: center;
+      gap: var(--space-md);
+      margin-bottom: var(--space-lg);
+    }
+
+    .game-icon {
+      width: 56px;
+      height: 56px;
+      border-radius: var(--radius-lg);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 28px;
+    }
+
+    .game-icon.memory { background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary)); }
+    .game-icon.faces { background: linear-gradient(135deg, var(--accent-success), #059669); }
+    .game-icon.words { background: linear-gradient(135deg, var(--accent-warning), #d97706); }
+    .game-icon.numbers { background: linear-gradient(135deg, var(--accent-info), #0891b2); }
+    .game-icon.patterns { background: linear-gradient(135deg, #8b5cf6, #7c3aed); }
+    .game-icon.attention { background: linear-gradient(135deg, var(--accent-danger), #b91c1c); }
+
+    .game-title {
+      font-size: var(--text-xl);
+      font-weight: 600;
+      color: var(--text-primary);
+      margin: 0;
+    }
+
+    .game-difficulty {
+      font-size: var(--text-sm);
+      color: var(--text-muted);
+      margin: 0;
+    }
+
+    .game-description {
+      color: var(--text-secondary);
+      margin-bottom: var(--space-lg);
+      line-height: 1.5;
+    }
+
+    .game-stats {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: var(--space-md);
+      background: var(--bg-secondary);
+      border-radius: var(--radius-lg);
+      margin-bottom: var(--space-lg);
+    }
+
+    .stat-item {
+      text-align: center;
+    }
+
+    .stat-number {
+      font-size: var(--text-lg);
+      font-weight: 600;
+      color: var(--accent-primary);
+      margin-bottom: var(--space-xs);
+    }
+
+    .stat-label {
+      font-size: var(--text-xs);
+      color: var(--text-muted);
+    }
+
+    .game-area {
+      display: none;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-primary);
+      border-radius: var(--radius-2xl);
+      padding: var(--space-xl);
+      margin-bottom: var(--space-xl);
+    }
+
+    .game-area.active {
+      display: block;
+    }
+
+    .game-controls {
+      display: flex;
+      gap: var(--space-md);
+      justify-content: center;
+      margin-bottom: var(--space-lg);
+    }
+
+    .memory-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: var(--space-md);
+      max-width: 400px;
+      margin: 0 auto;
+    }
+
+    .memory-card {
+      aspect-ratio: 1;
+      background: var(--bg-secondary);
+      border: 2px solid var(--border-primary);
+      border-radius: var(--radius-lg);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: var(--text-2xl);
+      cursor: pointer;
+      transition: all var(--transition-fast);
+      user-select: none;
+    }
+
+    .memory-card:hover {
+      border-color: var(--accent-primary);
+      transform: scale(1.05);
+    }
+
+    .memory-card.flipped {
+      background: var(--accent-primary);
+      color: white;
+      transform: rotateY(180deg);
+    }
+
+    .memory-card.matched {
+      background: var(--accent-success);
+      color: white;
+      border-color: var(--accent-success);
+    }
+
+    .word-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+      gap: var(--space-md);
+      margin: var(--space-lg) 0;
+    }
+
+    .word-item {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border-primary);
+      border-radius: var(--radius-lg);
+      padding: var(--space-md);
+      text-align: center;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all var(--transition-fast);
+    }
+
+    .word-item:hover {
+      background: var(--accent-primary);
+      color: white;
+    }
+
+    .word-item.selected {
+      background: var(--accent-success);
+      color: white;
+      border-color: var(--accent-success);
+    }
+
+    .number-sequence {
+      display: flex;
+      gap: var(--space-md);
+      justify-content: center;
+      margin: var(--space-lg) 0;
+      flex-wrap: wrap;
+    }
+
+    .number-item {
+      width: 60px;
+      height: 60px;
+      background: var(--bg-secondary);
+      border: 2px solid var(--border-primary);
+      border-radius: var(--radius-lg);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: var(--text-xl);
+      font-weight: 600;
+      cursor: pointer;
+      transition: all var(--transition-fast);
+    }
+
+    .number-item:hover {
+      border-color: var(--accent-primary);
+      transform: scale(1.1);
+    }
+
+    .number-item.active {
+      background: var(--accent-primary);
+      color: white;
+      border-color: var(--accent-primary);
+    }
+
+    .game-timer {
+      text-align: center;
+      font-size: var(--text-2xl);
+      font-weight: 600;
+      color: var(--accent-warning);
+      margin-bottom: var(--space-lg);
+    }
+
+    .game-score {
+      text-align: center;
+      font-size: var(--text-xl);
+      color: var(--text-primary);
+      margin-bottom: var(--space-lg);
+    }
+
+    .game-instructions {
+      background: var(--bg-tertiary);
+      border-radius: var(--radius-lg);
+      padding: var(--space-lg);
+      margin-bottom: var(--space-lg);
+      text-align: center;
+    }
+
+    .results-modal {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(0, 0, 0, 0.8);
+      z-index: 1000;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .results-modal.active {
+      display: flex;
+    }
+
+    .results-content {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-primary);
+      border-radius: var(--radius-2xl);
+      padding: var(--space-2xl);
+      max-width: 400px;
+      text-align: center;
+    }
+
+    .results-score {
+      font-size: var(--text-3xl);
+      font-weight: 700;
+      color: var(--accent-success);
+      margin-bottom: var(--space-lg);
+    }
+
+    .progress-section {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-primary);
+      border-radius: var(--radius-2xl);
+      padding: var(--space-xl);
+      margin-bottom: var(--space-2xl);
+    }
+
+    .progress-title {
+      font-size: var(--text-xl);
+      font-weight: 600;
+      color: var(--text-primary);
+      margin-bottom: var(--space-lg);
+      text-align: center;
+    }
+
+    .progress-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: var(--space-lg);
+    }
+
+    .progress-item {
+      text-align: center;
+      padding: var(--space-lg);
+      background: var(--bg-secondary);
+      border-radius: var(--radius-lg);
+    }
+
+    .progress-chart {
+      width: 80px;
+      height: 80px;
+      border-radius: 50%;
+      background: conic-gradient(var(--accent-primary) 0deg, var(--bg-tertiary) 0deg);
+      margin: 0 auto var(--space-md);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .face-study-area,
+    .face-test-area {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: var(--space-lg);
+      margin: var(--space-lg) 0;
+    }
+
+    .face-card {
+      background: var(--bg-secondary);
+      border: 2px solid var(--border-primary);
+      border-radius: var(--radius-lg);
+      padding: var(--space-lg);
+      text-align: center;
+      transition: all var(--transition-fast);
+      cursor: pointer;
+    }
+
+    .face-card:hover {
+      border-color: var(--accent-primary);
+      transform: translateY(-2px);
+    }
+
+    .face-card.selected {
+      border-color: var(--accent-success);
+      background: rgba(16, 185, 129, 0.1);
+    }
+
+    .face-card.correct {
+      border-color: var(--accent-success);
+      background: rgba(16, 185, 129, 0.2);
+    }
+
+    .face-card.incorrect {
+      border-color: var(--accent-danger);
+      background: rgba(239, 68, 68, 0.2);
+    }
+
+    .face-image {
+      width: 120px;
+      height: 120px;
+      border-radius: 50%;
+      object-fit: cover;
+      margin: 0 auto var(--space-md);
+      border: 3px solid var(--border-secondary);
+    }
+
+    .face-name {
+      font-size: var(--text-lg);
+      font-weight: 600;
+      color: var(--text-primary);
+      margin-bottom: var(--space-sm);
+    }
+
+    .face-relation {
+      font-size: var(--text-sm);
+      color: var(--text-muted);
+    }
+
+    .face-question {
+      background: var(--bg-tertiary);
+      border-radius: var(--radius-lg);
+      padding: var(--space-lg);
+      margin-bottom: var(--space-lg);
+      text-align: center;
+    }
+
+    .face-question h4 {
+      font-size: var(--text-lg);
+      color: var(--text-primary);
+      margin-bottom: var(--space-sm);
+    }
+
+    .face-options {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: var(--space-md);
+      margin-top: var(--space-lg);
+    }
+
+    .face-option {
+      background: var(--bg-secondary);
+      border: 2px solid var(--border-primary);
+      border-radius: var(--radius-lg);
+      padding: var(--space-md);
+      text-align: center;
+      cursor: pointer;
+      transition: all var(--transition-fast);
+    }
+
+    .face-option:hover {
+      border-color: var(--accent-primary);
+    }
+
+    .face-option.selected {
+      border-color: var(--accent-success);
+      background: rgba(16, 185, 129, 0.1);
+    }
+
+    @media (max-width: 768px) {
+      .games-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .memory-grid {
+        grid-template-columns: repeat(3, 1fr);
+      }
+
+      .game-controls {
+        flex-direction: column;
+        align-items: center;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="header">
+    <div class="brand">🧠 Alzheimer's Assistant</div>
+    <div class="user-info">Memory Games for <strong>{{ user }}</strong></div>
+  </header>
+
+  <div class="container">
+    <div style="text-align: center; margin-bottom: var(--space-xl);">
+      <h1>🧩 Memory & Cognitive Games</h1>
+      <p class="text-muted">Exercise your mind with fun and engaging cognitive training games. Track your progress and keep your brain active.</p>
+    </div>
+
+    <!-- Progress Overview -->
+    <div class="progress-section">
+      <h2 class="progress-title">📈 Your Progress</h2>
+      <div class="progress-grid">
+        <div class="progress-item">
+          <div class="progress-chart" id="memoryProgress">0%</div>
+          <div class="stat-label">Memory Games</div>
+        </div>
+        <div class="progress-item">
+          <div class="progress-chart" id="attentionProgress">0%</div>
+          <div class="stat-label">Attention Games</div>
+        </div>
+        <div class="progress-item">
+          <div class="progress-chart" id="overallProgress">0%</div>
+          <div class="stat-label">Overall Score</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Game Selection -->
+    <div class="games-grid" id="gameSelection">
+      <!-- Memory Card Game -->
+      <div class="game-card" onclick="startGame('memory')">
+        <div class="game-header">
+          <div class="game-icon memory">🃏</div>
+          <div>
+            <h3 class="game-title">Memory Cards</h3>
+            <p class="game-difficulty">Easy to Hard</p>
+          </div>
+        </div>
+        <p class="game-description">
+          Match pairs of cards by remembering their positions. Great for improving short-term memory and concentration.
+        </p>
+        <div class="game-stats">
+          <div class="stat-item">
+            <div class="stat-number" id="memoryPlayed">0</div>
+            <div class="stat-label">Played</div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-number" id="memoryBest">-</div>
+            <div class="stat-label">Best Score</div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-number" id="memoryAvg">-</div>
+            <div class="stat-label">Avg Score</div>
+          </div>
+        </div>
+        <button class="btn btn-primary btn-full">Play Memory Cards</button>
+      </div>
+
+      <!-- Face Recognition Game -->
+      <div class="game-card" onclick="startGame('faces')">
+        <div class="game-header">
+          <div class="game-icon faces">👥</div>
+          <div>
+            <h3 class="game-title">Face Memory</h3>
+            <p class="game-difficulty">Medium</p>
+          </div>
+        </div>
+        <p class="game-description">
+          Practice remembering faces and names from your gallery. Helps strengthen facial recognition and name recall.
+        </p>
+        <div class="game-stats">
+          <div class="stat-item">
+            <div class="stat-number" id="facesPlayed">0</div>
+            <div class="stat-label">Played</div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-number" id="facesBest">-</div>
+            <div class="stat-label">Best Score</div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-number" id="facesAvg">-</div>
+            <div class="stat-label">Avg Score</div>
+          </div>
+        </div>
+        <button class="btn btn-success btn-full">Play Face Memory</button>
+      </div>
+
+      <!-- Word Memory Game -->
+      <div class="game-card" onclick="startGame('words')">
+        <div class="game-header">
+          <div class="game-icon words">📝</div>
+          <div>
+            <h3 class="game-title">Word Recall</h3>
+            <p class="game-difficulty">Easy to Medium</p>
+          </div>
+        </div>
+        <p class="game-description">
+          Remember and recall lists of words. Excellent for improving verbal memory and language processing.
+        </p>
+        <div class="game-stats">
+          <div class="stat-item">
+            <div class="stat-number" id="wordsPlayed">0</div>
+            <div class="stat-label">Played</div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-number" id="wordsBest">-</div>
+            <div class="stat-label">Best Score</div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-number" id="wordsAvg">-</div>
+            <div class="stat-label">Avg Score</div>
+          </div>
+        </div>
+        <button class="btn btn-warning btn-full">Play Word Recall</button>
+      </div>
+
+      <!-- Number Sequence Game -->
+      <div class="game-card" onclick="startGame('numbers')">
+        <div class="game-header">
+          <div class="game-icon numbers">🔢</div>
+          <div>
+            <h3 class="game-title">Number Sequence</h3>
+            <p class="game-difficulty">Medium to Hard</p>
+          </div>
+        </div>
+        <p class="game-description">
+          Remember and repeat number sequences. Helps improve working memory and sequential processing.
+        </p>
+        <div class="game-stats">
+          <div class="stat-item">
+            <div class="stat-number" id="numbersPlayed">0</div>
+            <div class="stat-label">Played</div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-number" id="numbersBest">-</div>
+            <div class="stat-label">Best Score</div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-number" id="numbersAvg">-</div>
+            <div class="stat-label">Avg Score</div>
+          </div>
+        </div>
+        <button class="btn btn-info btn-full">Play Number Sequence</button>
+      </div>
+
+      <!-- Pattern Recognition Game -->
+      <div class="game-card" onclick="startGame('patterns')">
+        <div class="game-header">
+          <div class="game-icon patterns">🎨</div>
+          <div>
+            <h3 class="game-title">Pattern Match</h3>
+            <p class="game-difficulty">Medium</p>
+          </div>
+        </div>
+        <p class="game-description">
+          Identify and match visual patterns. Enhances visual processing and pattern recognition skills.
+        </p>
+        <div class="game-stats">
+          <div class="stat-item">
+            <div class="stat-number" id="patternsPlayed">0</div>
+            <div class="stat-label">Played</div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-number" id="patternsBest">-</div>
+            <div class="stat-label">Best Score</div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-number" id="patternsAvg">-</div>
+            <div class="stat-label">Avg Score</div>
+          </div>
+        </div>
+        <button class="btn btn-primary btn-full">Play Pattern Match</button>
+      </div>
+
+      <!-- Attention Game -->
+      <div class="game-card" onclick="startGame('attention')">
+        <div class="game-header">
+          <div class="game-icon attention">🎯</div>
+          <div>
+            <h3 class="game-title">Focus Training</h3>
+            <p class="game-difficulty">Easy to Hard</p>
+          </div>
+        </div>
+        <p class="game-description">
+          Test and improve your attention span and focus. Great for enhancing concentration and sustained attention.
+        </p>
+        <div class="game-stats">
+          <div class="stat-item">
+            <div class="stat-number" id="attentionPlayed">0</div>
+            <div class="stat-label">Played</div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-number" id="attentionBest">-</div>
+            <div class="stat-label">Best Score</div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-number" id="attentionAvg">-</div>
+            <div class="stat-label">Avg Score</div>
+          </div>
+        </div>
+        <button class="btn btn-danger btn-full">Play Focus Training</button>
+      </div>
+    </div>
+
+    <!-- Memory Card Game Area -->
+    <div class="game-area" id="memoryGame">
+      <div class="game-instructions">
+        <h3>🃏 Memory Cards</h3>
+        <p>Click on cards to flip them and find matching pairs. Try to complete the game in as few moves as possible!</p>
+      </div>
+      <div class="game-controls">
+        <div class="game-score">Score: <span id="memoryScore">0</span></div>
+        <div class="game-timer">Time: <span id="memoryTimer">00:00</span></div>
+        <button class="btn btn-secondary" onclick="resetMemoryGame()">Reset</button>
+        <button class="btn btn-primary" onclick="backToGames()">Back to Games</button>
+      </div>
+      <div class="memory-grid" id="memoryGrid"></div>
+    </div>
+
+    <!-- Word Recall Game Area -->
+    <div class="game-area" id="wordsGame">
+      <div class="game-instructions">
+        <h3>📝 Word Recall</h3>
+        <p id="wordInstructions">Study the words below, then click "Start Test" to see how many you can remember!</p>
+      </div>
+      <div class="game-controls">
+        <div class="game-score">Score: <span id="wordScore">0</span></div>
+        <div class="game-timer">Time: <span id="wordTimer">30</span>s</div>
+        <button class="btn btn-primary" id="wordStartBtn" onclick="startWordTest()">Start Test</button>
+        <button class="btn btn-secondary" onclick="resetWordGame()">Reset</button>
+        <button class="btn btn-primary" onclick="backToGames()">Back to Games</button>
+      </div>
+      <div class="word-list" id="wordList"></div>
+    </div>
+
+    <!-- Face Memory Game Area -->
+    <div class="game-area" id="facesGame">
+      <div class="game-instructions">
+        <h3>👥 Face Memory</h3>
+        <p id="faceInstructions">Study the faces and names below, then click "Start Test" to match them!</p>
+      </div>
+      <div class="game-controls">
+        <div class="game-score">Score: <span id="faceScore">0</span></div>
+        <div class="game-timer">Time: <span id="faceTimer">60</span>s</div>
+        <button class="btn btn-primary" id="faceStartBtn" onclick="startFaceTest()">Start Test</button>
+        <button class="btn btn-secondary" onclick="resetFaceGame()">Reset</button>
+        <button class="btn btn-primary" onclick="backToGames()">Back to Games</button>
+      </div>
+      <div class="face-study-area" id="faceStudyArea"></div>
+      <div class="face-test-area" id="faceTestArea" style="display: none;"></div>
+    </div>
+
+    <!-- Results Modal -->
+    <div class="results-modal" id="resultsModal">
+      <div class="results-content">
+        <h2>🎉 Game Complete!</h2>
+        <div class="results-score" id="finalScore">85%</div>
+        <p id="resultsMessage">Great job! You're improving your cognitive abilities.</p>
+        <div style="margin-top: var(--space-lg);">
+          <button class="btn btn-primary" onclick="playAgain()">Play Again</button>
+          <button class="btn btn-secondary" onclick="closeResults()">Back to Games</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="quick-actions">
+      <a href="/dashboard" class="btn btn-secondary">← Back to Dashboard</a>
+      <a href="/ai_companion" class="btn btn-primary">🤖 AI Companion</a>
+      <a href="/analytics" class="btn btn-primary">📊 View Progress</a>
+    </div>
+  </div>
+
+  <script>
+    let currentGame = null;
+    let gameStartTime = null;
+    let memoryCards = [];
+    let flippedCards = [];
+    let matchedPairs = 0;
+    let moves = 0;
+    let gameTimer = null;
+
+    // Game data
+    const gameEmojis = ['🐶', '🐱', '🐭', '🐹', '🐰', '🦊', '🐻', '🐼'];
+    const wordLists = [
+      ['Apple', 'Book', 'Car', 'Dog', 'Elephant', 'Flower'],
+      ['House', 'Tree', 'Sun', 'Moon', 'Star', 'Ocean', 'Mountain', 'River'],
+      ['Happy', 'Sad', 'Angry', 'Excited', 'Calm', 'Worried', 'Proud', 'Grateful']
+    ];
+
+    // Initialize page
+    document.addEventListener('DOMContentLoaded', function() {
+      loadGameStats();
+    });
+
+    function startGame(gameType) {
+      currentGame = gameType;
+      document.getElementById('gameSelection').style.display = 'none';
+      
+      switch(gameType) {
+        case 'memory':
+          document.getElementById('memoryGame').classList.add('active');
+          initMemoryGame();
+          break;
+        case 'words':
+          document.getElementById('wordsGame').classList.add('active');
+          initWordGame();
+          break;
+        case 'faces':
+          document.getElementById('facesGame').classList.add('active');
+          initFaceGame();
+          break;
+        case 'numbers':
+          alert('Number Sequence game coming soon!');
+          backToGames();
+          break;
+        case 'patterns':
+          alert('Pattern Match game coming soon!');
+          backToGames();
+          break;
+        case 'attention':
+          alert('Focus Training game coming soon!');
+          backToGames();
+          break;
+      }
+    }
+
+    function backToGames() {
+      document.querySelectorAll('.game-area').forEach(area => {
+        area.classList.remove('active');
+      });
+      document.getElementById('gameSelection').style.display = 'grid';
+      currentGame = null;
+      clearInterval(gameTimer);
+    }
+
+    // Memory Card Game
+    function initMemoryGame() {
+      const grid = document.getElementById('memoryGrid');
+      grid.innerHTML = '';
+      
+      // Create card pairs
+      memoryCards = [...gameEmojis.slice(0, 8), ...gameEmojis.slice(0, 8)];
+      shuffleArray(memoryCards);
+      
+      flippedCards = [];
+      matchedPairs = 0;
+      moves = 0;
+      
+      // Create card elements
+      memoryCards.forEach((emoji, index) => {
+        const card = document.createElement('div');
+        card.className = 'memory-card';
+        card.dataset.index = index;
+        card.dataset.emoji = emoji;
+        card.addEventListener('click', flipCard);
+        grid.appendChild(card);
+      });
+      
+      // Start timer
+      gameStartTime = Date.now();
+      startGameTimer('memoryTimer');
+      updateMemoryScore();
+    }
+
+    function flipCard(event) {
+      const card = event.target;
+      const index = parseInt(card.dataset.index);
+      
+      if (flippedCards.length >= 2 || card.classList.contains('flipped') || card.classList.contains('matched')) {
+        return;
+      }
+      
+      card.classList.add('flipped');
+      card.textContent = card.dataset.emoji;
+      flippedCards.push(index);
+      
+      if (flippedCards.length === 2) {
+        moves++;
+        updateMemoryScore();
+        
+        setTimeout(() => {
+          checkMatch();
+        }, 1000);
+      }
+    }
+
+    function checkMatch() {
+      const [first, second] = flippedCards;
+      const firstCard = document.querySelector(`[data-index="${first}"]`);
+      const secondCard = document.querySelector(`[data-index="${second}"]`);
+      
+      if (memoryCards[first] === memoryCards[second]) {
+        firstCard.classList.add('matched');
+        secondCard.classList.add('matched');
+        matchedPairs++;
+        
+        if (matchedPairs === 8) {
+          endMemoryGame();
+        }
+      } else {
+        firstCard.classList.remove('flipped');
+        secondCard.classList.remove('flipped');
+        firstCard.textContent = '';
+        secondCard.textContent = '';
+      }
+      
+      flippedCards = [];
+    }
+
+    function endMemoryGame() {
+      clearInterval(gameTimer);
+      const duration = Math.floor((Date.now() - gameStartTime) / 1000);
+      const score = Math.max(100 - moves * 2 - Math.floor(duration / 10), 0);
+      
+      saveGameResult('memory_cards', score, 100, duration);
+      showResults(score, `Completed in ${moves} moves and ${duration} seconds!`);
+    }
+
+    function resetMemoryGame() {
+      clearInterval(gameTimer);
+      initMemoryGame();
+    }
+
+    function updateMemoryScore() {
+      document.getElementById('memoryScore').textContent = moves;
+    }
+
+    // Word Recall Game
+    function initWordGame() {
+      const wordList = wordLists[Math.floor(Math.random() * wordLists.length)];
+      const container = document.getElementById('wordList');
+      container.innerHTML = '';
+      
+      wordList.forEach(word => {
+        const wordDiv = document.createElement('div');
+        wordDiv.className = 'word-item';
+        wordDiv.textContent = word;
+        wordDiv.dataset.word = word;
+        container.appendChild(wordDiv);
+      });
+      
+      document.getElementById('wordStartBtn').style.display = 'block';
+      document.getElementById('wordInstructions').textContent = 'Study the words below, then click "Start Test" to see how many you can remember!';
+    }
+
+    function startWordTest() {
+      const words = Array.from(document.querySelectorAll('.word-item'));
+      const studyWords = words.map(w => w.dataset.word);
+      
+      // Hide words and show test interface
+      document.getElementById('wordList').innerHTML = '';
+      document.getElementById('wordStartBtn').style.display = 'none';
+      document.getElementById('wordInstructions').textContent = 'Click on the words you remember from the list:';
+      
+      // Create shuffled test words (original + distractors)
+      const distractors = ['Chair', 'Phone', 'Clock', 'Lamp', 'Pencil', 'Mirror'];
+      const testWords = [...studyWords, ...distractors.slice(0, 3)];
+      shuffleArray(testWords);
+      
+      testWords.forEach(word => {
+        const wordDiv = document.createElement('div');
+        wordDiv.className = 'word-item';
+        wordDiv.textContent = word;
+        wordDiv.dataset.word = word;
+        wordDiv.dataset.correct = studyWords.includes(word);
+        wordDiv.addEventListener('click', selectWord);
+        document.getElementById('wordList').appendChild(wordDiv);
+      });
+      
+      // Start 30-second timer
+      let timeLeft = 30;
+      document.getElementById('wordTimer').textContent = timeLeft;
+      
+      gameTimer = setInterval(() => {
+        timeLeft--;
+        document.getElementById('wordTimer').textContent = timeLeft;
+        
+        if (timeLeft <= 0) {
+          endWordGame();
+        }
+      }, 1000);
+    }
+
+    function selectWord(event) {
+      const word = event.target;
+      word.classList.toggle('selected');
+    }
+
+    function endWordGame() {
+      clearInterval(gameTimer);
+      
+      const selectedWords = document.querySelectorAll('.word-item.selected');
+      let correct = 0;
+      let total = 0;
+      
+      selectedWords.forEach(word => {
+        if (word.dataset.correct === 'true') {
+          correct++;
+        }
+        total++;
+      });
+      
+      const score = total > 0 ? Math.round((correct / total) * 100) : 0;
+      saveGameResult('word_recall', score, 100);
+      showResults(score, `You correctly identified ${correct} out of ${total} selected words!`);
+    }
+
+    function resetWordGame() {
+      clearInterval(gameTimer);
+      initWordGame();
+    }
+
+    // Face Memory Game
+    let registeredFaces = [];
+    let currentFaceQuestion = 0;
+    let faceCorrectAnswers = 0;
+    let totalFaceQuestions = 0;
+
+    async function initFaceGame() {
+      try {
+        // Load registered faces from the gallery
+        const response = await fetch('/api/stats/faces');
+        if (!response.ok) {
+          throw new Error('Failed to load faces');
+        }
+        
+        // For now, we'll create a mock API call since we need the actual face data
+        // In a real implementation, you'd have an API endpoint that returns face data
+        registeredFaces = await loadRegisteredFaces();
+        
+        if (registeredFaces.length < 3) {
+          document.getElementById('faceInstructions').textContent = 'You need at least 3 registered faces to play this game. Please add more faces in the gallery first.';
+          document.getElementById('faceStartBtn').style.display = 'none';
+          return;
+        }
+
+        displayFacesForStudy();
+        document.getElementById('faceStartBtn').style.display = 'block';
+        document.getElementById('faceInstructions').textContent = 'Study the faces and names below, then click "Start Test" to match them!';
+      } catch (error) {
+        console.error('Error initializing face game:', error);
+        document.getElementById('faceInstructions').textContent = 'Unable to load faces. Please make sure you have registered faces in your gallery.';
+        document.getElementById('faceStartBtn').style.display = 'none';
+      }
+    }
+
+    async function loadRegisteredFaces() {
+      // This is a mock function - in reality, you'd fetch from your backend
+      // For demonstration, we'll create some sample faces
+      return [
+        { name: 'John', relation: 'Son', photo: 'john.jpg' },
+        { name: 'Mary', relation: 'Daughter', photo: 'mary.jpg' },
+        { name: 'Sarah', relation: 'Wife', photo: 'sarah.jpg' },
+        { name: 'Tom', relation: 'Brother', photo: 'tom.jpg' },
+        { name: 'Lisa', relation: 'Friend', photo: 'lisa.jpg' }
+      ];
+    }
+
+    function displayFacesForStudy() {
+      const studyArea = document.getElementById('faceStudyArea');
+      studyArea.innerHTML = '';
+      
+      // Show a subset of faces for study (max 5)
+      const facesToStudy = registeredFaces.slice(0, Math.min(5, registeredFaces.length));
+      
+      facesToStudy.forEach(face => {
+        const faceCard = document.createElement('div');
+        faceCard.className = 'face-card';
+        faceCard.innerHTML = `
+          <div class="face-image" style="background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary)); display: flex; align-items: center; justify-content: center; color: white; font-size: 48px;">
+            ${face.name.charAt(0)}
+          </div>
+          <div class="face-name">${face.name}</div>
+          <div class="face-relation">${face.relation}</div>
+        `;
+        studyArea.appendChild(faceCard);
+      });
+    }
+
+    function startFaceTest() {
+      document.getElementById('faceStudyArea').style.display = 'none';
+      document.getElementById('faceTestArea').style.display = 'block';
+      document.getElementById('faceStartBtn').style.display = 'none';
+      document.getElementById('faceInstructions').textContent = 'Match the faces with their correct names!';
+      
+      currentFaceQuestion = 0;
+      faceCorrectAnswers = 0;
+      totalFaceQuestions = Math.min(5, registeredFaces.length);
+      
+      showNextFaceQuestion();
+      
+      // Start 60-second timer
+      let timeLeft = 60;
+      document.getElementById('faceTimer').textContent = timeLeft;
+      
+      gameTimer = setInterval(() => {
+        timeLeft--;
+        document.getElementById('faceTimer').textContent = timeLeft;
+        
+        if (timeLeft <= 0) {
+          endFaceGame();
+        }
+      }, 1000);
+    }
+
+    function showNextFaceQuestion() {
+      if (currentFaceQuestion >= totalFaceQuestions) {
+        endFaceGame();
+        return;
+      }
+
+      const testArea = document.getElementById('faceTestArea');
+      const currentFace = registeredFaces[currentFaceQuestion];
+      
+      // Create wrong answers
+      const wrongAnswers = registeredFaces
+        .filter(face => face.name !== currentFace.name)
+        .sort(() => Math.random() - 0.5)
+        .slice(0, 2);
+      
+      const allOptions = [currentFace, ...wrongAnswers].sort(() => Math.random() - 0.5);
+      
+      testArea.innerHTML = `
+        <div class="face-question">
+          <h4>Who is this person?</h4>
+          <div class="face-image" style="background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary)); display: flex; align-items: center; justify-content: center; color: white; font-size: 48px; margin: 0 auto;">
+            ${currentFace.name.charAt(0)}
+          </div>
+        </div>
+        <div class="face-options">
+          ${allOptions.map(option => `
+            <div class="face-option" onclick="selectFaceAnswer('${option.name}', '${currentFace.name}')">
+              <div style="font-weight: 600; margin-bottom: var(--space-xs);">${option.name}</div>
+              <div style="font-size: var(--text-sm); color: var(--text-muted);">${option.relation}</div>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    function selectFaceAnswer(selectedName, correctName) {
+      const options = document.querySelectorAll('.face-option');
+      options.forEach(option => {
+        option.style.pointerEvents = 'none';
+        if (option.textContent.includes(selectedName)) {
+          if (selectedName === correctName) {
+            option.classList.add('correct');
+            faceCorrectAnswers++;
+          } else {
+            option.classList.add('incorrect');
+          }
+        } else if (option.textContent.includes(correctName)) {
+          option.classList.add('correct');
+        }
+      });
+
+      updateFaceScore();
+      
+      setTimeout(() => {
+        currentFaceQuestion++;
+        showNextFaceQuestion();
+      }, 1500);
+    }
+
+    function updateFaceScore() {
+      document.getElementById('faceScore').textContent = faceCorrectAnswers;
+    }
+
+    function endFaceGame() {
+      clearInterval(gameTimer);
+      const score = totalFaceQuestions > 0 ? Math.round((faceCorrectAnswers / totalFaceQuestions) * 100) : 0;
+      
+      saveGameResult('face_memory', score, 100);
+      showResults(score, `You correctly identified ${faceCorrectAnswers} out of ${totalFaceQuestions} faces!`);
+    }
+
+    function resetFaceGame() {
+      clearInterval(gameTimer);
+      document.getElementById('faceStudyArea').style.display = 'block';
+      document.getElementById('faceTestArea').style.display = 'none';
+      initFaceGame();
+    }
+
+    // Utility functions
+    function shuffleArray(array) {
+      for (let i = array.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [array[i], array[j]] = [array[j], array[i]];
+      }
+    }
+
+    function startGameTimer(elementId) {
+      gameTimer = setInterval(() => {
+        const elapsed = Math.floor((Date.now() - gameStartTime) / 1000);
+        const minutes = Math.floor(elapsed / 60);
+        const seconds = elapsed % 60;
+        document.getElementById(elementId).textContent = 
+          `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+      }, 1000);
+    }
+
+    async function saveGameResult(assessmentType, score, maxScore, durationSeconds = null) {
+      try {
+        const response = await fetch('/api/cognitive/assessment', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            assessment_type: assessmentType,
+            score: score,
+            max_score: maxScore,
+            duration_seconds: durationSeconds
+          })
+        });
+
+        if (response.ok) {
+          loadGameStats(); // Refresh stats
+        }
+      } catch (error) {
+        console.error('Failed to save game result:', error);
+      }
+    }
+
+    function showResults(score, message) {
+      document.getElementById('finalScore').textContent = `${score}%`;
+      document.getElementById('resultsMessage').textContent = message;
+      document.getElementById('resultsModal').classList.add('active');
+    }
+
+    function closeResults() {
+      document.getElementById('resultsModal').classList.remove('active');
+      backToGames();
+    }
+
+    function playAgain() {
+      document.getElementById('resultsModal').classList.remove('active');
+      
+      if (currentGame === 'memory') {
+        resetMemoryGame();
+      } else if (currentGame === 'words') {
+        resetWordGame();
+      } else if (currentGame === 'faces') {
+        resetFaceGame();
+      }
+    }
+
+    async function loadGameStats() {
+      try {
+        // Load actual stats from the API
+        const gameTypes = ['memory_cards', 'word_recall', 'face_memory', 'number_sequence', 'pattern_match', 'attention_training'];
+        const stats = {};
+        
+        for (const gameType of gameTypes) {
+          try {
+            const response = await fetch(`/api/cognitive/assessments/${gameType}?days=30`);
+            if (response.ok) {
+              const data = await response.json();
+              const assessments = data.assessments || [];
+              
+              const gameKey = gameType.split('_')[0]; // memory_cards -> memory
+              stats[gameKey] = {
+                played: assessments.length,
+                best: assessments.length > 0 ? Math.max(...assessments.map(a => a.percentage)) : 0,
+                avg: assessments.length > 0 ? Math.round(assessments.reduce((sum, a) => sum + a.percentage, 0) / assessments.length) : 0
+              };
+            }
+          } catch (error) {
+            console.error(`Error loading stats for ${gameType}:`, error);
+          }
+        }
+
+        // Update UI with loaded stats or defaults
+        const gameKeys = ['memory', 'faces', 'words', 'numbers', 'patterns', 'attention'];
+        gameKeys.forEach(game => {
+          const stat = stats[game] || { played: 0, best: 0, avg: 0 };
+          const playedEl = document.getElementById(`${game}Played`);
+          const bestEl = document.getElementById(`${game}Best`);
+          const avgEl = document.getElementById(`${game}Avg`);
+          
+          if (playedEl) playedEl.textContent = stat.played;
+          if (bestEl) bestEl.textContent = stat.best > 0 ? stat.best + '%' : '-';
+          if (avgEl) avgEl.textContent = stat.avg > 0 ? stat.avg + '%' : '-';
+        });
+
+        // Update progress charts with real data
+        const memoryAvg = stats.memory ? stats.memory.avg : 0;
+        const attentionAvg = stats.attention ? stats.attention.avg : 0;
+        const overallAvg = gameKeys.reduce((sum, key) => {
+          return sum + (stats[key] ? stats[key].avg : 0);
+        }, 0) / gameKeys.length;
+
+        updateProgressChart('memoryProgress', memoryAvg);
+        updateProgressChart('attentionProgress', attentionAvg);
+        updateProgressChart('overallProgress', Math.round(overallAvg));
+        
+      } catch (error) {
+        console.error('Failed to load game statistics:', error);
+        // Fall back to placeholder values
+        updateProgressChart('memoryProgress', 0);
+        updateProgressChart('attentionProgress', 0);
+        updateProgressChart('overallProgress', 0);
+      }
+    }
+
+    function updateProgressChart(elementId, percentage) {
+      const chart = document.getElementById(elementId);
+      const degrees = (percentage / 100) * 360;
+      chart.style.background = `conic-gradient(var(--accent-primary) ${degrees}deg, var(--bg-tertiary) ${degrees}deg)`;
+      chart.textContent = `${percentage}%`;
+    }
+  </script>
+</body>
+</html>

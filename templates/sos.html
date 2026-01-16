@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SOS Alert</title>
+  <style>
+    :root { --bg:#0f172a; --panel:#0b1220; --text:#e5e7eb; --muted:#9ca3af; --primary:#3b82f6; --danger:#ef4444; }
+    body { margin:0; font-family: system-ui, sans-serif; background: var(--bg); color: var(--text); min-height:100vh; display:flex; align-items:center; justify-content:center; }
+    .card { background:linear-gradient(180deg, rgba(255,255,255,0.04), rgba(255,255,255,0.02)); border:1px solid rgba(255,255,255,0.08); border-radius:14px; padding:28px; width:100%; max-width:400px; text-align:center; box-shadow: 0 10px 24px rgba(0,0,0,0.3); }
+    h2 { margin-bottom:20px; }
+    .btn { display:inline-block; text-decoration:none; color:white; background: linear-gradient(135deg, var(--danger), #b91c1c); padding:14px 16px; border-radius:10px; font-weight:600; transition: filter .2s, transform .06s; }
+    .btn:hover { filter: brightness(1.05); }
+    .btn:active { transform: translateY(1px); }
+  </style>
+  <script>
+    function getLocation() {
+      if (navigator.geolocation) {
+        navigator.geolocation.getCurrentPosition(showPosition, showError);
+      } else {
+        alert("Geolocation not supported.");
+      }
+    }
+    function showPosition(position) {
+      const lat = position.coords.latitude;
+      const lon = position.coords.longitude;
+      document.getElementById("location").value = lat + "," + lon;
+      document.getElementById("sosForm").submit();
+    }
+    function showError(error) {
+      alert("Error fetching location: " + error.message);
+    }
+  </script>
+</head>
+<body>
+  <div class="card">
+    <h2>🚨 SOS Alert</h2>
+    <form method="post" id="sosForm">
+      <input type="hidden" name="location" id="location">
+      <button type="button" class="btn" onclick="getLocation()">Send SOS</button>
+    </form>
+  </div>
+</body>
+</html>

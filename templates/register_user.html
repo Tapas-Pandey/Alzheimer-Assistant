@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Register New Patient</title>
+  <style>
+    :root { --bg:#0f172a; --panel:#111827; --text:#e5e7eb; --muted:#9ca3af; --primary:#10b981; --accent:#22d3ee; --danger:#ef4444; }
+    * { box-sizing: border-box; }
+    body { margin:0; font-family: system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, Noto Sans, Helvetica Neue, Arial; background: radial-gradient(1200px 600px at 20% -10%, #1f2937 0%, transparent 60%), radial-gradient(1200px 600px at 120% 10%, #0b2a38 0%, transparent 60%), var(--bg); color: var(--text); min-height:100vh; display:flex; align-items:center; justify-content:center; padding:24px; }
+    .card { width:100%; max-width:480px; background:linear-gradient(180deg, rgba(255,255,255,0.04), rgba(255,255,255,0.02)); border:1px solid rgba(255,255,255,0.08); border-radius:16px; padding:28px; box-shadow: 0 20px 40px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.06); backdrop-filter: blur(8px); }
+    .header { text-align:center; margin-bottom:22px; }
+    .title { margin:0 0 6px; font-size:24px; }
+    .subtitle { margin:0; color: var(--muted); font-size:14px; }
+    form { display:grid; gap:12px; }
+    .field { display:grid; gap:8px; }
+    label { font-size:13px; color: var(--muted); }
+    input { width:100%; padding:12px 14px; border-radius:10px; border:1px solid rgba(255,255,255,0.12); background:#0b1220; color:var(--text); outline:none; transition: border-color .2s, box-shadow .2s; }
+    input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(34,211,238,0.15); }
+    .btn { appearance:none; border:0; padding:12px 16px; border-radius:10px; background: linear-gradient(135deg, var(--primary), #059669); color:white; cursor:pointer; font-weight:600; width:100%; transition: transform .06s ease, filter .2s; }
+    .btn:hover { filter: brightness(1.05); }
+    .btn:active { transform: translateY(1px); }
+    .footer { margin-top:12px; text-align:center; }
+    .link { color: var(--accent); text-decoration: none; font-weight:600; }
+    .link:hover { text-decoration: underline; }
+    .error { margin-top:4px; color: var(--danger); min-height: 18px; font-size: 13px; text-align:center; }
+  </style>
+</head>
+<body>
+  <main class="card" role="main">
+    <div class="header">
+      <h1 class="title">Register New Patient</h1>
+      <p class="subtitle">Create credentials to get started</p>
+    </div>
+    <form method="POST" aria-label="Register user form">
+      <div class="field">
+        <label for="username">Username</label>
+        <input id="username" type="text" name="username" placeholder="Choose a username" required autocomplete="username">
+      </div>
+      <div class="field">
+        <label for="password">Password</label>
+        <input id="password" type="password" name="password" placeholder="Create a password" required autocomplete="new-password">
+      </div>
+      <button class="btn" type="submit">Register</button>
+      <p class="error" role="alert">{{ error }}</p>
+    </form>
+    <div class="footer">
+      <a class="link" href="/">Back to Login</a>
+    </div>
+  </main>
+</body>
+</html>

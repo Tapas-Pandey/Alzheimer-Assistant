@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard - Alzheimer's Assistant</title>
+  <link rel="stylesheet" href="/static/styles.css">
+  <style>
+    /* Dashboard-specific styles */
+    .dashboard-hero {
+      text-align: center;
+      margin-bottom: var(--space-2xl);
+      padding: var(--space-xl) 0;
+    }
+    
+    .dashboard-hero h1 {
+      font-size: var(--text-3xl);
+      margin-bottom: var(--space-md);
+      background: linear-gradient(135deg, var(--text-primary), var(--accent-primary));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    
+    .dashboard-hero p {
+      color: var(--text-muted);
+      font-size: var(--text-lg);
+      max-width: 600px;
+      margin: 0 auto;
+    }
+    
+    .feature-cards {
+      display: grid;
+      gap: var(--space-lg);
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    }
+    
+    .feature-card {
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.04), rgba(255, 255, 255, 0.02));
+      border: 1px solid var(--border-primary);
+      border-radius: var(--radius-2xl);
+      padding: var(--space-xl);
+      box-shadow: var(--shadow-xl), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+      backdrop-filter: blur(8px);
+      transition: all var(--transition-normal);
+      position: relative;
+      overflow: hidden;
+    }
+    
+    .feature-card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 3px;
+      background: linear-gradient(90deg, var(--accent-primary), var(--accent-info));
+      transform: scaleX(0);
+      transition: transform var(--transition-normal);
+    }
+    
+    .feature-card:hover {
+      transform: translateY(-4px);
+      box-shadow: var(--shadow-xl), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      border-color: var(--border-focus);
+    }
+    
+    .feature-card:hover::before {
+      transform: scaleX(1);
+    }
+    
+    .feature-icon {
+      width: 48px;
+      height: 48px;
+      border-radius: var(--radius-lg);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: var(--space-lg);
+      font-size: 24px;
+    }
+    
+    .feature-icon.register { background: linear-gradient(135deg, var(--accent-success), #059669); }
+    .feature-icon.recognize { background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary)); }
+    .feature-icon.gallery { background: linear-gradient(135deg, var(--accent-info), #0891b2); }
+    .feature-icon.conversations { background: linear-gradient(135deg, #8b5cf6, #7c3aed); }
+    .feature-icon.caregivers { background: linear-gradient(135deg, var(--accent-warning), #d97706); }
+    .feature-icon.sos { background: linear-gradient(135deg, var(--accent-danger), #b91c1c); }
+    .feature-icon.logout { background: linear-gradient(135deg, var(--text-muted), #64748b); }
+    .feature-icon.ai-companion { background: linear-gradient(135deg, #8b5cf6, #7c3aed); }
+    .feature-icon.health { background: linear-gradient(135deg, #06b6d4, #0891b2); }
+    .feature-icon.medications { background: linear-gradient(135deg, var(--accent-success), #059669); }
+    .feature-icon.cognitive { background: linear-gradient(135deg, #f59e0b, #d97706); }
+    .feature-icon.analytics { background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary)); }
+    .feature-icon.family { background: linear-gradient(135deg, #8b5cf6, #7c3aed); }
+    
+    .feature-card h3 {
+      font-size: var(--text-xl);
+      margin-bottom: var(--space-sm);
+      color: var(--text-primary);
+    }
+    
+    .feature-card p {
+      color: var(--text-muted);
+      font-size: var(--text-sm);
+      margin-bottom: var(--space-lg);
+      line-height: 1.5;
+    }
+    
+    .feature-card .btn {
+      width: 100%;
+      justify-content: center;
+    }
+    
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: var(--space-lg);
+      margin-bottom: var(--space-2xl);
+    }
+    
+    .stat-card {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-primary);
+      border-radius: var(--radius-xl);
+      padding: var(--space-lg);
+      text-align: center;
+    }
+    
+    .stat-number {
+      font-size: var(--text-3xl);
+      font-weight: 700;
+      color: var(--accent-primary);
+      margin-bottom: var(--space-sm);
+    }
+    
+    .stat-label {
+      color: var(--text-muted);
+      font-size: var(--text-sm);
+    }
+    
+    .quick-actions {
+      display: flex;
+      gap: var(--space-md);
+      justify-content: center;
+      margin-top: var(--space-xl);
+      flex-wrap: wrap;
+    }
+    
+    @media (max-width: 768px) {
+      .feature-cards {
+        grid-template-columns: 1fr;
+      }
+      
+      .dashboard-hero h1 {
+        font-size: var(--text-2xl);
+      }
+      
+      .quick-actions {
+        flex-direction: column;
+        align-items: center;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="header">
+    <div class="brand">🧠 Alzheimer's Assistant</div>
+    <div class="user-info">Welcome back, <strong>{{ user }}</strong></div>
+  </header>
+  
+  <div class="container">
+    <div class="dashboard-hero">
+      <h1>Welcome back, {{ user }}!</h1>
+      <p>Your personal face recognition assistant is ready to help you identify familiar faces and stay connected with your caregivers.</p>
+    </div>
+
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-number" id="faces-count">-</div>
+        <div class="stat-label">Registered Faces</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-number" id="caregivers-count">-</div>
+        <div class="stat-label">Caregivers</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-number" id="last-recognition">-</div>
+        <div class="stat-label">Last Recognition</div>
+      </div>
+    </div>
+
+    <section class="feature-cards">
+      <article class="feature-card">
+        <div class="feature-icon register">👤</div>
+        <h3>Register New Face</h3>
+        <p>Add a new known person to your recognition database. Upload a clear photo and provide their name and relationship to you.</p>
+        <a class="btn btn-success" href="/register_face">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+            <circle cx="8.5" cy="7" r="4"></circle>
+            <line x1="20" y1="8" x2="20" y2="14"></line>
+            <line x1="23" y1="11" x2="17" y2="11"></line>
+          </svg>
+          Register Face
+        </a>
+      </article>
+
+      <article class="feature-card">
+        <div class="feature-icon recognize">📷</div>
+        <h3>Recognize Face</h3>
+        <p>Use your camera to identify people you have registered. Simply point your camera at someone and let our AI do the rest.</p>
+        <a class="btn btn-primary" href="/recognize">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+            <circle cx="12" cy="13" r="4"></circle>
+          </svg>
+          Start Recognition
+        </a>
+      </article>
+
+      <article class="feature-card">
+        <div class="feature-icon gallery">🖼️</div>
+        <h3>View Gallery</h3>
+        <p>Browse and manage your registered faces. Edit information, delete entries, or view all the people in your recognition database.</p>
+        <a class="btn btn-primary" href="/gallery">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+            <circle cx="8.5" cy="8.5" r="1.5"></circle>
+            <polyline points="21,15 16,10 5,21"></polyline>
+          </svg>
+          View Gallery
+        </a>
+      </article>
+
+      <article class="feature-card">
+        <div class="feature-icon conversations">💬</div>
+        <h3>Conversation History</h3>
+        <p>Review your conversations with recognized people. See summaries, replay audio, and track your interactions over time.</p>
+        <a class="btn btn-primary" href="/conversations">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+          </svg>
+          View Conversations
+        </a>
+      </article>
+
+      <article class="feature-card">
+        <div class="feature-icon caregivers">👥</div>
+        <h3>Manage Caregivers</h3>
+        <p>Add trusted caregivers who can monitor your health and activities. Control who has access to your data.</p>
+        <a class="btn btn-primary" href="/manage_caregivers">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+            <circle cx="9" cy="7" r="4"></circle>
+            <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+            <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+          </svg>
+          Manage Caregivers
+        </a>
+      </article>
+
+      <article class="feature-card">
+        <div class="feature-icon sos">🚨</div>
+        <h3>Emergency SOS</h3>
+        <p>Send an emergency alert with your location to all your caregivers. Use this feature only in genuine emergency situations.</p>
+        <a class="btn btn-danger" href="/sos">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+            <line x1="12" y1="9" x2="12" y2="13"></line>
+            <line x1="12" y1="17" x2="12.01" y2="17"></line>
+          </svg>
+          Send SOS Alert
+        </a>
+      </article>
+
+      <article class="feature-card">
+        <div class="feature-icon ai-companion">🤖</div>
+        <h3>AI Companion</h3>
+        <p>Chat with your AI companion for emotional support, memory exercises, and daily conversation. Always here to listen and help.</p>
+        <a class="btn btn-primary" href="/ai_companion">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+            <circle cx="9" cy="9" r="2"></circle>
+            <circle cx="15" cy="9" r="2"></circle>
+          </svg>
+          Chat with AI
+        </a>
+      </article>
+
+      <article class="feature-card">
+        <div class="feature-icon health">💊</div>
+        <h3>Health Monitor</h3>
+        <p>Track your health metrics, manage medications, and monitor your wellbeing. Get reminders and insights about your health.</p>
+        <a class="btn btn-primary" href="/health_monitor">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M22 12h-4l-3 9L9 3l-3 9H2"></path>
+          </svg>
+          Health Monitor
+        </a>
+      </article>
+
+      <article class="feature-card">
+        <div class="feature-icon medications">💊</div>
+        <h3>Medications</h3>
+        <p>Manage your medication schedule, set reminders, and track your prescriptions. Never miss a dose again.</p>
+        <a class="btn btn-primary" href="/medications">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+            <path d="M9 9h6v6H9z"></path>
+          </svg>
+          Manage Medications
+        </a>
+      </article>
+
+      <article class="feature-card">
+        <div class="feature-icon cognitive">🧩</div>
+        <h3>Memory Games</h3>
+        <p>Exercise your mind with cognitive training games and memory exercises. Track your progress and keep your brain active.</p>
+        <a class="btn btn-primary" href="/cognitive_games">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polygon points="12,2 15.09,8.26 22,9 17,14.14 18.18,21.02 12,17.77 5.82,21.02 7,14.14 2,9 8.91,8.26"></polygon>
+          </svg>
+          Play Games
+        </a>
+      </article>
+
+      <article class="feature-card">
+        <div class="feature-icon analytics">📊</div>
+        <h3>Analytics</h3>
+        <p>View detailed insights about your activities, health trends, and cognitive performance. Understand your patterns and progress.</p>
+        <a class="btn btn-primary" href="/analytics">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="18" y1="20" x2="18" y2="10"></line>
+            <line x1="12" y1="20" x2="12" y2="4"></line>
+            <line x1="6" y1="20" x2="6" y2="14"></line>
+          </svg>
+          View Analytics
+        </a>
+      </article>
+
+      <article class="feature-card">
+        <div class="feature-icon family">👨‍👩‍👧‍👦</div>
+        <h3>Family Portal</h3>
+        <p>Real-time monitoring dashboard for family members and caregivers. View comprehensive health and activity reports.</p>
+        <a class="btn btn-primary" href="/family_portal">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+            <circle cx="9" cy="7" r="4"></circle>
+            <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+            <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+          </svg>
+          Family Portal
+        </a>
+      </article>
+
+      <article class="feature-card">
+        <div class="feature-icon logout">🚪</div>
+        <h3>Sign Out</h3>
+        <p>Securely end your session and return to the login screen. Your data will be safely stored for your next visit.</p>
+        <a class="btn btn-secondary" href="/logout">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+            <polyline points="16,17 21,12 16,7"></polyline>
+            <line x1="21" y1="12" x2="9" y2="12"></line>
+          </svg>
+          Sign Out
+        </a>
+      </article>
+    </section>
+
+    <div class="quick-actions">
+      <a href="/recognize" class="btn btn-primary btn-sm">Quick Recognition</a>
+      <a href="/register_face" class="btn btn-success btn-sm">Add New Face</a>
+      <a href="/sos" class="btn btn-danger btn-sm">Emergency SOS</a>
+    </div>
+  </div>
+
+  <script src="/static/enhanced.js"></script>
+  <script src="/static/voice-commands.js"></script>
+  <script>
+    // Dashboard-specific functionality
+    document.addEventListener('DOMContentLoaded', function() {
+      // Load real stats from backend
+      loadDashboardStats();
+      
+      // Add click tracking for analytics
+      document.querySelectorAll('.feature-card a').forEach(link => {
+        link.addEventListener('click', function(e) {
+          const feature = this.closest('.feature-card').querySelector('h3').textContent;
+          console.log(`Dashboard: ${feature} clicked`);
+        });
+      });
+    });
+
+    async function loadDashboardStats() {
+      try {
+        // Load faces count
+        const facesResponse = await fetch('/api/stats/faces');
+        if (facesResponse.ok) {
+          const facesData = await facesResponse.json();
+          document.getElementById('faces-count').textContent = facesData.count || '0';
+        }
+
+        // Load caregivers count
+        const caregiversResponse = await fetch('/api/stats/caregivers');
+        if (caregiversResponse.ok) {
+          const caregiversData = await caregiversResponse.json();
+          document.getElementById('caregivers-count').textContent = caregiversData.count || '0';
+        }
+
+        // Load last recognition
+        const lastRecognitionResponse = await fetch('/api/stats/last-recognition');
+        if (lastRecognitionResponse.ok) {
+          const lastRecognitionData = await lastRecognitionResponse.json();
+          document.getElementById('last-recognition').textContent = lastRecognitionData.date || 'Never';
+        }
+      } catch (error) {
+        console.error('Failed to load dashboard stats:', error);
+        // Keep placeholder values on error
+        document.getElementById('faces-count').textContent = '0';
+        document.getElementById('caregivers-count').textContent = '0';
+        document.getElementById('last-recognition').textContent = 'Never';
+      }
+    }
+  </script>
+</body>
+</html>

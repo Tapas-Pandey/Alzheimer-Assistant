@@ -1,0 +1,665 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Health Monitor - Alzheimer's Assistant</title>
+  <link rel="stylesheet" href="/static/styles.css">
+  <style>
+    .health-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: var(--space-lg);
+      margin-bottom: var(--space-2xl);
+    }
+
+    .metric-card {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-primary);
+      border-radius: var(--radius-xl);
+      padding: var(--space-lg);
+      transition: all var(--transition-normal);
+    }
+
+    .metric-card:hover {
+      transform: translateY(-2px);
+      box-shadow: var(--shadow-lg);
+      border-color: var(--border-focus);
+    }
+
+    .metric-header {
+      display: flex;
+      align-items: center;
+      gap: var(--space-md);
+      margin-bottom: var(--space-lg);
+    }
+
+    .metric-icon {
+      width: 48px;
+      height: 48px;
+      border-radius: var(--radius-lg);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 24px;
+    }
+
+    .metric-icon.blood-pressure { background: linear-gradient(135deg, var(--accent-danger), #b91c1c); }
+    .metric-icon.heart-rate { background: linear-gradient(135deg, var(--accent-warning), #d97706); }
+    .metric-icon.weight { background: linear-gradient(135deg, var(--accent-info), #0891b2); }
+    .metric-icon.mood { background: linear-gradient(135deg, #8b5cf6, #7c3aed); }
+    .metric-icon.sleep { background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary)); }
+    .metric-icon.pain { background: linear-gradient(135deg, var(--accent-danger), #b91c1c); }
+
+    .metric-title {
+      font-size: var(--text-lg);
+      font-weight: 600;
+      color: var(--text-primary);
+      margin: 0;
+    }
+
+    .metric-subtitle {
+      font-size: var(--text-sm);
+      color: var(--text-muted);
+      margin: 0;
+    }
+
+    .metric-input-group {
+      display: flex;
+      gap: var(--space-sm);
+      margin-bottom: var(--space-md);
+    }
+
+    .metric-input {
+      flex: 1;
+      padding: var(--space-sm) var(--space-md);
+      border: 1px solid var(--border-primary);
+      border-radius: var(--radius-md);
+      background: var(--bg-secondary);
+      color: var(--text-primary);
+      font-size: var(--text-sm);
+    }
+
+    .metric-input:focus {
+      border-color: var(--accent-primary);
+      box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.15);
+    }
+
+    .add-metric-btn {
+      padding: var(--space-sm) var(--space-md);
+      background: var(--accent-primary);
+      border: none;
+      border-radius: var(--radius-md);
+      color: white;
+      font-size: var(--text-sm);
+      cursor: pointer;
+      transition: all var(--transition-fast);
+    }
+
+    .add-metric-btn:hover {
+      background: var(--accent-secondary);
+    }
+
+    .recent-readings {
+      max-height: 200px;
+      overflow-y: auto;
+    }
+
+    .reading-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: var(--space-sm);
+      border-bottom: 1px solid var(--border-secondary);
+      font-size: var(--text-sm);
+    }
+
+    .reading-item:last-child {
+      border-bottom: none;
+    }
+
+    .reading-value {
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .reading-time {
+      color: var(--text-muted);
+      font-size: var(--text-xs);
+    }
+
+    .health-summary {
+      background: linear-gradient(135deg, var(--bg-panel), var(--bg-secondary));
+      border: 1px solid var(--border-primary);
+      border-radius: var(--radius-2xl);
+      padding: var(--space-xl);
+      margin-bottom: var(--space-2xl);
+    }
+
+    .summary-title {
+      font-size: var(--text-2xl);
+      font-weight: 600;
+      color: var(--text-primary);
+      margin-bottom: var(--space-lg);
+      text-align: center;
+    }
+
+    .summary-stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: var(--space-lg);
+    }
+
+    .stat-item {
+      text-align: center;
+      padding: var(--space-md);
+      background: var(--bg-tertiary);
+      border-radius: var(--radius-lg);
+    }
+
+    .stat-number {
+      font-size: var(--text-2xl);
+      font-weight: 700;
+      color: var(--accent-primary);
+      margin-bottom: var(--space-sm);
+    }
+
+    .stat-label {
+      font-size: var(--text-sm);
+      color: var(--text-muted);
+    }
+
+    .quick-actions {
+      display: flex;
+      gap: var(--space-md);
+      justify-content: center;
+      margin-top: var(--space-xl);
+      flex-wrap: wrap;
+    }
+
+    .mood-selector {
+      display: flex;
+      gap: var(--space-sm);
+      margin-bottom: var(--space-md);
+    }
+
+    .mood-btn {
+      padding: var(--space-sm);
+      border: 1px solid var(--border-primary);
+      border-radius: var(--radius-md);
+      background: var(--bg-secondary);
+      color: var(--text-secondary);
+      cursor: pointer;
+      transition: all var(--transition-fast);
+      font-size: 20px;
+    }
+
+    .mood-btn:hover,
+    .mood-btn.selected {
+      background: var(--accent-primary);
+      color: white;
+      border-color: var(--accent-primary);
+    }
+
+    .pain-scale {
+      display: flex;
+      gap: var(--space-xs);
+      margin-bottom: var(--space-md);
+    }
+
+    .pain-btn {
+      width: 32px;
+      height: 32px;
+      border: 1px solid var(--border-primary);
+      border-radius: var(--radius-sm);
+      background: var(--bg-secondary);
+      color: var(--text-secondary);
+      cursor: pointer;
+      transition: all var(--transition-fast);
+      font-size: var(--text-sm);
+      font-weight: 600;
+    }
+
+    .pain-btn:hover,
+    .pain-btn.selected {
+      background: var(--accent-danger);
+      color: white;
+      border-color: var(--accent-danger);
+    }
+
+    @media (max-width: 768px) {
+      .health-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .metric-input-group {
+        flex-direction: column;
+      }
+
+      .quick-actions {
+        flex-direction: column;
+        align-items: center;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="header">
+    <div class="brand">🧠 Alzheimer's Assistant</div>
+    <div class="user-info">Health Monitor for <strong>{{ user }}</strong></div>
+  </header>
+
+  <div class="container">
+    <div style="text-align: center; margin-bottom: var(--space-xl);">
+      <h1>💊 Health Monitor</h1>
+      <p class="text-muted">Track your health metrics, monitor your wellbeing, and stay on top of your health goals.</p>
+    </div>
+
+    <div class="health-summary">
+      <h2 class="summary-title">📊 Health Overview</h2>
+      <div class="summary-stats">
+        <div class="stat-item">
+          <div class="stat-number" id="totalMetrics">0</div>
+          <div class="stat-label">Total Readings</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-number" id="todayMetrics">0</div>
+          <div class="stat-label">Today's Readings</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-number" id="avgMood">-</div>
+          <div class="stat-label">Average Mood</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-number" id="lastReading">-</div>
+          <div class="stat-label">Last Reading</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="health-grid">
+      <!-- Blood Pressure Card -->
+      <div class="metric-card">
+        <div class="metric-header">
+          <div class="metric-icon blood-pressure">🩺</div>
+          <div>
+            <h3 class="metric-title">Blood Pressure</h3>
+            <p class="metric-subtitle">Systolic / Diastolic (mmHg)</p>
+          </div>
+        </div>
+        <div class="metric-input-group">
+          <input type="number" class="metric-input" id="systolic" placeholder="Systolic" min="60" max="250">
+          <input type="number" class="metric-input" id="diastolic" placeholder="Diastolic" min="40" max="150">
+          <button class="add-metric-btn" onclick="addHealthMetric('blood_pressure')">Add</button>
+        </div>
+        <div class="recent-readings" id="bloodPressureReadings">
+          <p class="text-muted text-center">No readings yet</p>
+        </div>
+      </div>
+
+      <!-- Heart Rate Card -->
+      <div class="metric-card">
+        <div class="metric-header">
+          <div class="metric-icon heart-rate">❤️</div>
+          <div>
+            <h3 class="metric-title">Heart Rate</h3>
+            <p class="metric-subtitle">Beats per minute (BPM)</p>
+          </div>
+        </div>
+        <div class="metric-input-group">
+          <input type="number" class="metric-input" id="heartRate" placeholder="Heart Rate" min="40" max="200">
+          <button class="add-metric-btn" onclick="addHealthMetric('heart_rate')">Add</button>
+        </div>
+        <div class="recent-readings" id="heartRateReadings">
+          <p class="text-muted text-center">No readings yet</p>
+        </div>
+      </div>
+
+      <!-- Weight Card -->
+      <div class="metric-card">
+        <div class="metric-header">
+          <div class="metric-icon weight">⚖️</div>
+          <div>
+            <h3 class="metric-title">Weight</h3>
+            <p class="metric-subtitle">Kilograms (kg)</p>
+          </div>
+        </div>
+        <div class="metric-input-group">
+          <input type="number" class="metric-input" id="weight" placeholder="Weight" min="30" max="300" step="0.1">
+          <button class="add-metric-btn" onclick="addHealthMetric('weight')">Add</button>
+        </div>
+        <div class="recent-readings" id="weightReadings">
+          <p class="text-muted text-center">No readings yet</p>
+        </div>
+      </div>
+
+      <!-- Mood Card -->
+      <div class="metric-card">
+        <div class="metric-header">
+          <div class="metric-icon mood">😊</div>
+          <div>
+            <h3 class="metric-title">Mood</h3>
+            <p class="metric-subtitle">How are you feeling?</p>
+          </div>
+        </div>
+        <div class="mood-selector">
+          <button class="mood-btn" data-mood="very_happy" onclick="selectMood(this, 'very_happy')">😄</button>
+          <button class="mood-btn" data-mood="happy" onclick="selectMood(this, 'happy')">😊</button>
+          <button class="mood-btn" data-mood="neutral" onclick="selectMood(this, 'neutral')">😐</button>
+          <button class="mood-btn" data-mood="sad" onclick="selectMood(this, 'sad')">😢</button>
+          <button class="mood-btn" data-mood="very_sad" onclick="selectMood(this, 'very_sad')">😭</button>
+        </div>
+        <button class="add-metric-btn" style="width: 100%;" onclick="addHealthMetric('mood')">Record Mood</button>
+        <div class="recent-readings" id="moodReadings">
+          <p class="text-muted text-center">No mood records yet</p>
+        </div>
+      </div>
+
+      <!-- Sleep Card -->
+      <div class="metric-card">
+        <div class="metric-header">
+          <div class="metric-icon sleep">😴</div>
+          <div>
+            <h3 class="metric-title">Sleep</h3>
+            <p class="metric-subtitle">Hours of sleep</p>
+          </div>
+        </div>
+        <div class="metric-input-group">
+          <input type="number" class="metric-input" id="sleepHours" placeholder="Hours" min="0" max="24" step="0.5">
+          <button class="add-metric-btn" onclick="addHealthMetric('sleep')">Add</button>
+        </div>
+        <div class="recent-readings" id="sleepReadings">
+          <p class="text-muted text-center">No sleep records yet</p>
+        </div>
+      </div>
+
+      <!-- Pain Level Card -->
+      <div class="metric-card">
+        <div class="metric-header">
+          <div class="metric-icon pain">🤕</div>
+          <div>
+            <h3 class="metric-title">Pain Level</h3>
+            <p class="metric-subtitle">Scale 0-10 (0 = No pain)</p>
+          </div>
+        </div>
+        <div class="pain-scale">
+          <button class="pain-btn" data-pain="0" onclick="selectPain(this, 0)">0</button>
+          <button class="pain-btn" data-pain="1" onclick="selectPain(this, 1)">1</button>
+          <button class="pain-btn" data-pain="2" onclick="selectPain(this, 2)">2</button>
+          <button class="pain-btn" data-pain="3" onclick="selectPain(this, 3)">3</button>
+          <button class="pain-btn" data-pain="4" onclick="selectPain(this, 4)">4</button>
+          <button class="pain-btn" data-pain="5" onclick="selectPain(this, 5)">5</button>
+          <button class="pain-btn" data-pain="6" onclick="selectPain(this, 6)">6</button>
+          <button class="pain-btn" data-pain="7" onclick="selectPain(this, 7)">7</button>
+          <button class="pain-btn" data-pain="8" onclick="selectPain(this, 8)">8</button>
+          <button class="pain-btn" data-pain="9" onclick="selectPain(this, 9)">9</button>
+          <button class="pain-btn" data-pain="10" onclick="selectPain(this, 10)">10</button>
+        </div>
+        <button class="add-metric-btn" style="width: 100%;" onclick="addHealthMetric('pain')">Record Pain Level</button>
+        <div class="recent-readings" id="painReadings">
+          <p class="text-muted text-center">No pain records yet</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="quick-actions">
+      <a href="/dashboard" class="btn btn-secondary">← Back to Dashboard</a>
+      <a href="/medications" class="btn btn-primary">💊 Medications</a>
+      <a href="/analytics" class="btn btn-primary">📊 View Analytics</a>
+      <a href="/ai_companion" class="btn btn-primary">🤖 AI Companion</a>
+    </div>
+  </div>
+
+  <script>
+    let selectedMood = null;
+    let selectedPain = null;
+
+    // Load health metrics on page load
+    document.addEventListener('DOMContentLoaded', function() {
+      loadHealthMetrics();
+    });
+
+    function selectMood(button, mood) {
+      // Remove previous selection
+      document.querySelectorAll('.mood-btn').forEach(btn => btn.classList.remove('selected'));
+      
+      // Select current mood
+      button.classList.add('selected');
+      selectedMood = mood;
+    }
+
+    function selectPain(button, pain) {
+      // Remove previous selection
+      document.querySelectorAll('.pain-btn').forEach(btn => btn.classList.remove('selected'));
+      
+      // Select current pain level
+      button.classList.add('selected');
+      selectedPain = pain;
+    }
+
+    async function addHealthMetric(metricType) {
+      let metricValue = '';
+      let notes = '';
+
+      switch(metricType) {
+        case 'blood_pressure':
+          const systolic = document.getElementById('systolic').value;
+          const diastolic = document.getElementById('diastolic').value;
+          if (!systolic || !diastolic) {
+            alert('Please enter both systolic and diastolic values');
+            return;
+          }
+          metricValue = `${systolic}/${diastolic}`;
+          document.getElementById('systolic').value = '';
+          document.getElementById('diastolic').value = '';
+          break;
+
+        case 'heart_rate':
+          metricValue = document.getElementById('heartRate').value;
+          if (!metricValue) {
+            alert('Please enter heart rate');
+            return;
+          }
+          document.getElementById('heartRate').value = '';
+          break;
+
+        case 'weight':
+          metricValue = document.getElementById('weight').value;
+          if (!metricValue) {
+            alert('Please enter weight');
+            return;
+          }
+          document.getElementById('weight').value = '';
+          break;
+
+        case 'mood':
+          if (!selectedMood) {
+            alert('Please select a mood');
+            return;
+          }
+          metricValue = selectedMood;
+          document.querySelectorAll('.mood-btn').forEach(btn => btn.classList.remove('selected'));
+          selectedMood = null;
+          break;
+
+        case 'sleep':
+          metricValue = document.getElementById('sleepHours').value;
+          if (!metricValue) {
+            alert('Please enter sleep hours');
+            return;
+          }
+          document.getElementById('sleepHours').value = '';
+          break;
+
+        case 'pain':
+          if (selectedPain === null) {
+            alert('Please select a pain level');
+            return;
+          }
+          metricValue = selectedPain.toString();
+          document.querySelectorAll('.pain-btn').forEach(btn => btn.classList.remove('selected'));
+          selectedPain = null;
+          break;
+      }
+
+      try {
+        const response = await fetch('/api/health/metric', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            metric_type: metricType,
+            metric_value: metricValue,
+            notes: notes
+          })
+        });
+
+        const data = await response.json();
+
+        if (response.ok) {
+          // Reload metrics to show the new entry
+          loadHealthMetrics();
+          
+          // Show success message
+          showNotification(`${metricType.replace('_', ' ')} recorded successfully!`, 'success');
+        } else {
+          showNotification(data.error || 'Failed to save metric', 'error');
+        }
+      } catch (error) {
+        showNotification('Network error. Please try again.', 'error');
+      }
+    }
+
+    async function loadHealthMetrics() {
+      const metricTypes = ['blood_pressure', 'heart_rate', 'weight', 'mood', 'sleep', 'pain'];
+      
+      for (const metricType of metricTypes) {
+        try {
+          const response = await fetch(`/api/health/metrics/${metricType}?days=7`);
+          const data = await response.json();
+
+          if (response.ok) {
+            displayMetrics(metricType, data.metrics);
+          }
+        } catch (error) {
+          console.error(`Error loading ${metricType} metrics:`, error);
+        }
+      }
+
+      // Update summary stats
+      updateSummaryStats();
+    }
+
+    function displayMetrics(metricType, metrics) {
+      const containerId = metricType.replace('_', '') + 'Readings';
+      const container = document.getElementById(containerId);
+
+      if (!container) return;
+
+      if (metrics.length === 0) {
+        container.innerHTML = '<p class="text-muted text-center">No readings yet</p>';
+        return;
+      }
+
+      container.innerHTML = '';
+      
+      // Show last 5 readings
+      metrics.slice(0, 5).forEach(metric => {
+        const readingDiv = document.createElement('div');
+        readingDiv.className = 'reading-item';
+
+        let displayValue = metric.metric_value;
+        if (metricType === 'mood') {
+          const moodEmojis = {
+            'very_happy': '😄 Very Happy',
+            'happy': '😊 Happy',
+            'neutral': '😐 Neutral',
+            'sad': '😢 Sad',
+            'very_sad': '😭 Very Sad'
+          };
+          displayValue = moodEmojis[metric.metric_value] || metric.metric_value;
+        } else if (metricType === 'pain') {
+          displayValue = `${metric.metric_value}/10`;
+        } else if (metricType === 'sleep') {
+          displayValue = `${metric.metric_value} hours`;
+        } else if (metricType === 'heart_rate') {
+          displayValue = `${metric.metric_value} BPM`;
+        } else if (metricType === 'weight') {
+          displayValue = `${metric.metric_value} kg`;
+        } else if (metricType === 'blood_pressure') {
+          displayValue = `${metric.metric_value} mmHg`;
+        }
+
+        readingDiv.innerHTML = `
+          <span class="reading-value">${displayValue}</span>
+          <span class="reading-time">${new Date(metric.timestamp).toLocaleDateString()}</span>
+        `;
+
+        container.appendChild(readingDiv);
+      });
+    }
+
+    async function updateSummaryStats() {
+      // This is a simplified version - you could make API calls to get more detailed stats
+      const totalReadings = document.querySelectorAll('.reading-item').length;
+      document.getElementById('totalMetrics').textContent = totalReadings;
+
+      // Count today's readings
+      const today = new Date().toDateString();
+      const todayReadings = Array.from(document.querySelectorAll('.reading-time')).filter(el => {
+        return new Date(el.textContent).toDateString() === today;
+      }).length;
+      document.getElementById('todayMetrics').textContent = todayReadings;
+
+      // Set last reading time
+      const lastReadingEl = document.querySelector('.reading-time');
+      if (lastReadingEl) {
+        document.getElementById('lastReading').textContent = lastReadingEl.textContent;
+      }
+    }
+
+    function showNotification(message, type) {
+      // Create notification element
+      const notification = document.createElement('div');
+      notification.style.cssText = `
+        position: fixed;
+        top: 20px;
+        right: 20px;
+        padding: 12px 20px;
+        border-radius: 8px;
+        color: white;
+        font-weight: 500;
+        z-index: 1000;
+        animation: slideIn 0.3s ease-out;
+        background: ${type === 'success' ? 'var(--accent-success)' : 'var(--accent-danger)'};
+      `;
+      notification.textContent = message;
+
+      document.body.appendChild(notification);
+
+      // Remove after 3 seconds
+      setTimeout(() => {
+        notification.style.animation = 'slideOut 0.3s ease-out';
+        setTimeout(() => {
+          document.body.removeChild(notification);
+        }, 300);
+      }, 3000);
+    }
+
+    // Add CSS for notifications
+    const style = document.createElement('style');
+    style.textContent = `
+      @keyframes slideIn {
+        from { transform: translateX(100%); opacity: 0; }
+        to { transform: translateX(0); opacity: 1; }
+      }
+      @keyframes slideOut {
+        from { transform: translateX(0); opacity: 1; }
+        to { transform: translateX(100%); opacity: 0; }
+      }
+    `;
+    document.head.appendChild(style);
+  </script>
+</body>
+</html>

@@ -1,0 +1,602 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Medications - Alzheimer's Assistant</title>
+  <link rel="stylesheet" href="/static/styles.css">
+  <style>
+    .medications-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: var(--space-xl);
+      margin-bottom: var(--space-2xl);
+    }
+
+    .medication-section {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-primary);
+      border-radius: var(--radius-2xl);
+      padding: var(--space-xl);
+    }
+
+    .section-header {
+      display: flex;
+      align-items: center;
+      gap: var(--space-md);
+      margin-bottom: var(--space-lg);
+    }
+
+    .section-icon {
+      width: 48px;
+      height: 48px;
+      border-radius: var(--radius-lg);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 24px;
+      background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
+    }
+
+    .section-title {
+      font-size: var(--text-xl);
+      font-weight: 600;
+      color: var(--text-primary);
+      margin: 0;
+    }
+
+    .add-medication-form {
+      display: grid;
+      gap: var(--space-md);
+    }
+
+    .form-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: var(--space-md);
+    }
+
+    .medication-list {
+      max-height: 400px;
+      overflow-y: auto;
+    }
+
+    .medication-item {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border-primary);
+      border-radius: var(--radius-lg);
+      padding: var(--space-lg);
+      margin-bottom: var(--space-md);
+      transition: all var(--transition-normal);
+    }
+
+    .medication-item:hover {
+      transform: translateY(-2px);
+      box-shadow: var(--shadow-lg);
+      border-color: var(--border-focus);
+    }
+
+    .medication-item.due {
+      border-color: var(--accent-warning);
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.1), rgba(217, 119, 6, 0.05));
+    }
+
+    .medication-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: var(--space-sm);
+    }
+
+    .medication-name {
+      font-size: var(--text-lg);
+      font-weight: 600;
+      color: var(--text-primary);
+      margin: 0;
+    }
+
+    .medication-dosage {
+      font-size: var(--text-sm);
+      color: var(--text-muted);
+      margin: 0;
+    }
+
+    .medication-schedule {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      margin-top: var(--space-sm);
+    }
+
+    .schedule-time {
+      background: var(--bg-tertiary);
+      border: 1px solid var(--border-primary);
+      border-radius: var(--radius-sm);
+      padding: var(--space-xs) var(--space-sm);
+      font-size: var(--text-xs);
+      color: var(--text-secondary);
+    }
+
+    .schedule-time.due {
+      background: var(--accent-warning);
+      color: white;
+      border-color: var(--accent-warning);
+    }
+
+    .due-alert {
+      background: linear-gradient(135deg, var(--accent-warning), #d97706);
+      border: 1px solid var(--accent-warning);
+      border-radius: var(--radius-xl);
+      padding: var(--space-lg);
+      margin-bottom: var(--space-xl);
+      color: white;
+      text-align: center;
+    }
+
+    .due-alert h3 {
+      margin: 0 0 var(--space-sm) 0;
+      font-size: var(--text-lg);
+    }
+
+    .due-medications-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      justify-content: center;
+      margin-top: var(--space-md);
+    }
+
+    .due-med-item {
+      background: rgba(255, 255, 255, 0.2);
+      border-radius: var(--radius-md);
+      padding: var(--space-sm) var(--space-md);
+      font-size: var(--text-sm);
+      font-weight: 500;
+    }
+
+    .time-input-group {
+      display: flex;
+      gap: var(--space-sm);
+      align-items: center;
+    }
+
+    .time-input {
+      flex: 1;
+      padding: var(--space-sm) var(--space-md);
+      border: 1px solid var(--border-primary);
+      border-radius: var(--radius-md);
+      background: var(--bg-secondary);
+      color: var(--text-primary);
+      font-size: var(--text-sm);
+    }
+
+    .add-time-btn {
+      padding: var(--space-sm);
+      background: var(--accent-success);
+      border: none;
+      border-radius: var(--radius-md);
+      color: white;
+      cursor: pointer;
+      font-size: var(--text-sm);
+    }
+
+    .times-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      margin-top: var(--space-sm);
+    }
+
+    .time-tag {
+      background: var(--accent-primary);
+      color: white;
+      padding: var(--space-xs) var(--space-sm);
+      border-radius: var(--radius-sm);
+      font-size: var(--text-xs);
+      display: flex;
+      align-items: center;
+      gap: var(--space-xs);
+    }
+
+    .remove-time {
+      cursor: pointer;
+      font-weight: bold;
+    }
+
+    .quick-actions {
+      display: flex;
+      gap: var(--space-md);
+      justify-content: center;
+      margin-top: var(--space-xl);
+      flex-wrap: wrap;
+    }
+
+    .reminder-settings {
+      background: var(--bg-tertiary);
+      border-radius: var(--radius-lg);
+      padding: var(--space-md);
+      margin-top: var(--space-lg);
+    }
+
+    .reminder-title {
+      font-size: var(--text-sm);
+      font-weight: 600;
+      color: var(--text-primary);
+      margin-bottom: var(--space-sm);
+    }
+
+    .reminder-options {
+      display: flex;
+      gap: var(--space-md);
+      align-items: center;
+    }
+
+    .reminder-checkbox {
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+      font-size: var(--text-sm);
+      color: var(--text-secondary);
+    }
+
+    @media (max-width: 768px) {
+      .medications-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .form-row {
+        grid-template-columns: 1fr;
+      }
+
+      .medication-header {
+        flex-direction: column;
+        gap: var(--space-sm);
+      }
+
+      .quick-actions {
+        flex-direction: column;
+        align-items: center;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="header">
+    <div class="brand">🧠 Alzheimer's Assistant</div>
+    <div class="user-info">Medications for <strong>{{ user }}</strong></div>
+  </header>
+
+  <div class="container">
+    <div style="text-align: center; margin-bottom: var(--space-xl);">
+      <h1>💊 Medication Manager</h1>
+      <p class="text-muted">Manage your medication schedule, set reminders, and never miss a dose.</p>
+    </div>
+
+    <!-- Due Medications Alert -->
+    {% if due_medications %}
+    <div class="due-alert">
+      <h3>🔔 Medications Due Now!</h3>
+      <p>You have {{ due_medications|length }} medication(s) scheduled for this time.</p>
+      <div class="due-medications-list">
+        {% for med in due_medications %}
+        <div class="due-med-item">
+          {{ med[2] }} - {{ med[3] }}
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+
+    <div class="medications-grid">
+      <!-- Add New Medication -->
+      <div class="medication-section">
+        <div class="section-header">
+          <div class="section-icon">➕</div>
+          <h2 class="section-title">Add New Medication</h2>
+        </div>
+
+        <form class="add-medication-form" id="addMedicationForm">
+          <div>
+            <label class="form-label">Medication Name *</label>
+            <input type="text" class="form-input" id="medicationName" placeholder="e.g., Aspirin" required>
+          </div>
+
+          <div class="form-row">
+            <div>
+              <label class="form-label">Dosage *</label>
+              <input type="text" class="form-input" id="dosage" placeholder="e.g., 100mg" required>
+            </div>
+            <div>
+              <label class="form-label">Frequency *</label>
+              <select class="form-input" id="frequency" required>
+                <option value="">Select frequency</option>
+                <option value="once_daily">Once daily</option>
+                <option value="twice_daily">Twice daily</option>
+                <option value="three_times_daily">Three times daily</option>
+                <option value="four_times_daily">Four times daily</option>
+                <option value="as_needed">As needed</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label class="form-label">Reminder Times *</label>
+            <div class="time-input-group">
+              <input type="time" class="time-input" id="reminderTime">
+              <button type="button" class="add-time-btn" onclick="addReminderTime()">Add Time</button>
+            </div>
+            <div class="times-list" id="timesList"></div>
+          </div>
+
+          <div class="form-row">
+            <div>
+              <label class="form-label">Start Date *</label>
+              <input type="date" class="form-input" id="startDate" required>
+            </div>
+            <div>
+              <label class="form-label">End Date (Optional)</label>
+              <input type="date" class="form-input" id="endDate">
+            </div>
+          </div>
+
+          <div class="reminder-settings">
+            <div class="reminder-title">Reminder Options</div>
+            <div class="reminder-options">
+              <label class="reminder-checkbox">
+                <input type="checkbox" id="audioReminder" checked>
+                Audio reminder
+              </label>
+              <label class="reminder-checkbox">
+                <input type="checkbox" id="visualReminder" checked>
+                Visual notification
+              </label>
+            </div>
+          </div>
+
+          <button type="submit" class="btn btn-primary btn-full">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <line x1="12" y1="5" x2="12" y2="19"></line>
+              <line x1="5" y1="12" x2="19" y2="12"></line>
+            </svg>
+            Add Medication
+          </button>
+        </form>
+      </div>
+
+      <!-- Current Medications -->
+      <div class="medication-section">
+        <div class="section-header">
+          <div class="section-icon">📋</div>
+          <h2 class="section-title">Current Medications</h2>
+        </div>
+
+        <div class="medication-list" id="medicationsList">
+          {% if medications %}
+            {% for med in medications %}
+            <div class="medication-item">
+              <div class="medication-header">
+                <div>
+                  <h3 class="medication-name">{{ med[2] }}</h3>
+                  <p class="medication-dosage">{{ med[3] }} - {{ med[4] }}</p>
+                </div>
+                <button class="btn btn-danger btn-sm" onclick="removeMedication({{ med[0] }})">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <polyline points="3,6 5,6 21,6"></polyline>
+                    <path d="M19,6v14a2,2,0,0,1-2,2H7a2,2,0,0,1-2-2V6m3,0V4a2,2,0,0,1,2-2h4a2,2,0,0,1,2,2V6"></path>
+                  </svg>
+                </button>
+              </div>
+              <div class="medication-schedule">
+                {% for time in med[5].split(',') %}
+                <span class="schedule-time">{{ time.strip() }}</span>
+                {% endfor %}
+              </div>
+            </div>
+            {% endfor %}
+          {% else %}
+            <div style="text-align: center; padding: var(--space-2xl); color: var(--text-muted);">
+              <p>No medications added yet.</p>
+              <p>Add your first medication using the form on the left.</p>
+            </div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    <div class="quick-actions">
+      <a href="/dashboard" class="btn btn-secondary">← Back to Dashboard</a>
+      <a href="/health_monitor" class="btn btn-primary">💊 Health Monitor</a>
+      <a href="/ai_companion" class="btn btn-primary">🤖 AI Companion</a>
+      <button class="btn btn-warning" onclick="checkDueMedications()">🔔 Check Due Medications</button>
+    </div>
+  </div>
+
+  <script>
+    let reminderTimes = [];
+
+    // Set today's date as default start date
+    document.getElementById('startDate').value = new Date().toISOString().split('T')[0];
+
+    // Add reminder time
+    function addReminderTime() {
+      const timeInput = document.getElementById('reminderTime');
+      const time = timeInput.value;
+
+      if (!time) {
+        alert('Please select a time');
+        return;
+      }
+
+      if (reminderTimes.includes(time)) {
+        alert('This time is already added');
+        return;
+      }
+
+      reminderTimes.push(time);
+      timeInput.value = '';
+      updateTimesList();
+    }
+
+    // Update times list display
+    function updateTimesList() {
+      const timesList = document.getElementById('timesList');
+      timesList.innerHTML = '';
+
+      reminderTimes.forEach((time, index) => {
+        const timeTag = document.createElement('div');
+        timeTag.className = 'time-tag';
+        timeTag.innerHTML = `
+          ${time}
+          <span class="remove-time" onclick="removeTime(${index})">×</span>
+        `;
+        timesList.appendChild(timeTag);
+      });
+    }
+
+    // Remove time from list
+    function removeTime(index) {
+      reminderTimes.splice(index, 1);
+      updateTimesList();
+    }
+
+    // Handle form submission
+    document.getElementById('addMedicationForm').addEventListener('submit', async function(e) {
+      e.preventDefault();
+
+      if (reminderTimes.length === 0) {
+        alert('Please add at least one reminder time');
+        return;
+      }
+
+      const formData = {
+        medication_name: document.getElementById('medicationName').value,
+        dosage: document.getElementById('dosage').value,
+        frequency: document.getElementById('frequency').value,
+        times: reminderTimes.join(','),
+        start_date: document.getElementById('startDate').value,
+        end_date: document.getElementById('endDate').value || null
+      };
+
+      try {
+        const response = await fetch('/api/medication/add', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify(formData)
+        });
+
+        const data = await response.json();
+
+        if (response.ok) {
+          showNotification('Medication added successfully!', 'success');
+          
+          // Reset form
+          document.getElementById('addMedicationForm').reset();
+          reminderTimes = [];
+          updateTimesList();
+          document.getElementById('startDate').value = new Date().toISOString().split('T')[0];
+          
+          // Reload page to show new medication
+          setTimeout(() => {
+            window.location.reload();
+          }, 1500);
+        } else {
+          showNotification(data.error || 'Failed to add medication', 'error');
+        }
+      } catch (error) {
+        showNotification('Network error. Please try again.', 'error');
+      }
+    });
+
+    // Check due medications
+    async function checkDueMedications() {
+      try {
+        const response = await fetch('/api/medication/due');
+        const data = await response.json();
+
+        if (response.ok) {
+          if (data.count > 0) {
+            const medicationNames = data.due_medications.map(med => med.medication_name).join(', ');
+            showNotification(`${data.count} medication(s) due: ${medicationNames}`, 'warning');
+          } else {
+            showNotification('No medications due right now', 'success');
+          }
+        } else {
+          showNotification('Failed to check medications', 'error');
+        }
+      } catch (error) {
+        showNotification('Network error. Please try again.', 'error');
+      }
+    }
+
+    // Remove medication (placeholder - would need backend implementation)
+    function removeMedication(medicationId) {
+      if (confirm('Are you sure you want to remove this medication?')) {
+        // This would need a backend endpoint to remove medications
+        showNotification('Medication removal feature coming soon', 'info');
+      }
+    }
+
+    function showNotification(message, type) {
+      // Create notification element
+      const notification = document.createElement('div');
+      notification.style.cssText = `
+        position: fixed;
+        top: 20px;
+        right: 20px;
+        padding: 12px 20px;
+        border-radius: 8px;
+        color: white;
+        font-weight: 500;
+        z-index: 1000;
+        animation: slideIn 0.3s ease-out;
+        background: ${getNotificationColor(type)};
+      `;
+      notification.textContent = message;
+
+      document.body.appendChild(notification);
+
+      // Remove after 4 seconds
+      setTimeout(() => {
+        notification.style.animation = 'slideOut 0.3s ease-out';
+        setTimeout(() => {
+          if (document.body.contains(notification)) {
+            document.body.removeChild(notification);
+          }
+        }, 300);
+      }, 4000);
+    }
+
+    function getNotificationColor(type) {
+      switch(type) {
+        case 'success': return 'var(--accent-success)';
+        case 'error': return 'var(--accent-danger)';
+        case 'warning': return 'var(--accent-warning)';
+        case 'info': return 'var(--accent-info)';
+        default: return 'var(--accent-primary)';
+      }
+    }
+
+    // Check for due medications on page load
+    document.addEventListener('DOMContentLoaded', function() {
+      // Auto-check due medications every 5 minutes
+      setInterval(checkDueMedications, 5 * 60 * 1000);
+    });
+
+    // Add CSS for notifications
+    const style = document.createElement('style');
+    style.textContent = `
+      @keyframes slideIn {
+        from { transform: translateX(100%); opacity: 0; }
+        to { transform: translateX(0); opacity: 1; }
+      }
+      @keyframes slideOut {
+        from { transform: translateX(0); opacity: 1; }
+        to { transform: translateX(100%); opacity: 0; }
+      }
+    `;
+    document.head.appendChild(style);
+  </script>
+</body>
+</html>

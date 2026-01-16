@@ -1,0 +1,853 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Recognize Face - Alzheimer's Assistant</title>
+  <link rel="stylesheet" href="/static/styles.css">
+  <style>
+    /* Recognize page specific styles */
+    .recognize-container {
+      max-width: 1000px;
+      margin: 0 auto;
+      padding: var(--space-lg);
+    }
+    
+    .recognize-header {
+      text-align: center;
+      margin-bottom: var(--space-xl);
+    }
+    
+    .recognize-title {
+      font-size: var(--text-3xl);
+      margin-bottom: var(--space-sm);
+      background: linear-gradient(135deg, var(--text-primary), var(--accent-primary));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    
+    .recognize-subtitle {
+      color: var(--text-muted);
+      font-size: var(--text-base);
+      max-width: 600px;
+      margin: 0 auto;
+    }
+    
+    .camera-panel {
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.04), rgba(255, 255, 255, 0.02));
+      border: 1px solid var(--border-primary);
+      border-radius: var(--radius-2xl);
+      padding: var(--space-xl);
+      box-shadow: var(--shadow-xl), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+      backdrop-filter: blur(8px);
+      position: relative;
+      overflow: hidden;
+    }
+    
+    .camera-panel::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 4px;
+      background: linear-gradient(90deg, var(--accent-primary), var(--accent-info));
+    }
+    
+    .video-container {
+      position: relative;
+      width: 100%;
+      max-width: 800px;
+      margin: 0 auto var(--space-lg);
+      border-radius: var(--radius-xl);
+      overflow: hidden;
+      box-shadow: var(--shadow-lg);
+    }
+    
+    #video {
+      width: 100%;
+      height: auto;
+      min-height: 400px;
+      background: var(--bg-secondary);
+      display: block;
+      object-fit: cover;
+    }
+    
+    .camera-overlay {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      pointer-events: none;
+      z-index: 2;
+    }
+    
+    .face-detection-box {
+      position: absolute;
+      border: 3px solid var(--accent-success);
+      border-radius: var(--radius-md);
+      background: rgba(16, 185, 129, 0.1);
+      display: none;
+      animation: pulse 2s infinite;
+    }
+    
+    .camera-controls {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: var(--space-lg);
+      margin-bottom: var(--space-lg);
+      flex-wrap: wrap;
+    }
+    
+    .capture-button {
+      position: relative;
+      width: 80px;
+      height: 80px;
+      border-radius: 50%;
+      border: 4px solid var(--accent-primary);
+      background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
+      cursor: pointer;
+      transition: all var(--transition-normal);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: var(--shadow-lg);
+    }
+    
+    .capture-button:hover {
+      transform: scale(1.05);
+      box-shadow: var(--shadow-xl), 0 0 20px rgba(59, 130, 246, 0.4);
+    }
+    
+    .capture-button:active {
+      transform: scale(0.95);
+    }
+    
+    .capture-button::before {
+      content: '';
+      width: 60px;
+      height: 60px;
+      border-radius: 50%;
+      background: white;
+      transition: all var(--transition-fast);
+    }
+    
+    .capture-button.capturing::before {
+      background: var(--accent-danger);
+      animation: pulse 0.5s infinite;
+    }
+    
+    .camera-info {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: var(--space-sm);
+      color: var(--text-muted);
+      font-size: var(--text-sm);
+    }
+    
+    .camera-status {
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+    
+    .status-indicator {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--accent-success);
+      animation: pulse 2s infinite;
+    }
+    
+    .status-indicator.error {
+      background: var(--accent-danger);
+    }
+    
+    .status-indicator.warning {
+      background: var(--accent-warning);
+    }
+    
+    .result-container {
+      min-height: 60px;
+      padding: var(--space-lg);
+      border-radius: var(--radius-lg);
+      background: var(--bg-panel);
+      border: 1px solid var(--border-primary);
+      margin-top: var(--space-lg);
+      text-align: center;
+      transition: all var(--transition-normal);
+    }
+    
+    .result-container.success {
+      background: rgba(16, 185, 129, 0.1);
+      border-color: var(--accent-success);
+    }
+    
+    .result-container.error {
+      background: rgba(239, 68, 68, 0.1);
+      border-color: var(--accent-danger);
+    }
+    
+    .result-container.warning {
+      background: rgba(245, 158, 11, 0.1);
+      border-color: var(--accent-warning);
+    }
+    
+    .result-content {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-md);
+      font-size: var(--text-lg);
+      font-weight: 500;
+    }
+    
+    .result-icon {
+      font-size: 1.5rem;
+    }
+    
+    .recognition-success {
+      color: var(--accent-success);
+    }
+    
+    .recognition-unknown {
+      color: var(--accent-warning);
+    }
+    
+    .recognition-error {
+      color: var(--accent-danger);
+    }
+    
+    .quick-actions {
+      display: flex;
+      justify-content: center;
+      gap: var(--space-md);
+      margin-top: var(--space-xl);
+      flex-wrap: wrap;
+    }
+    
+    .instructions {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-primary);
+      border-radius: var(--radius-lg);
+      padding: var(--space-lg);
+      margin-bottom: var(--space-xl);
+    }
+    
+    .instructions h3 {
+      color: var(--text-primary);
+      margin-bottom: var(--space-md);
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+    
+    .instructions ul {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+    }
+    
+    .instructions li {
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+      margin-bottom: var(--space-sm);
+      color: var(--text-secondary);
+    }
+    
+    .instructions li::before {
+      content: '✓';
+      color: var(--accent-success);
+      font-weight: bold;
+    }
+    
+    /* Audio Panel Styles */
+    .audio-panel {
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.04), rgba(255, 255, 255, 0.02));
+      border: 1px solid var(--border-primary);
+      border-radius: var(--radius-2xl);
+      padding: var(--space-xl);
+      box-shadow: var(--shadow-xl), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+      backdrop-filter: blur(8px);
+      margin-top: var(--space-xl);
+    }
+    
+    .audio-header {
+      text-align: center;
+      margin-bottom: var(--space-lg);
+    }
+    
+    .audio-header h3 {
+      color: var(--text-primary);
+      margin-bottom: var(--space-sm);
+      font-size: var(--text-xl);
+    }
+    
+    .audio-header p {
+      color: var(--text-muted);
+      font-size: var(--text-sm);
+    }
+    
+    .audio-controls {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: var(--space-lg);
+    }
+    
+    .record-button {
+      width: 120px;
+      height: 120px;
+      border-radius: 50%;
+      border: 4px solid var(--accent-primary);
+      background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
+      color: white;
+      cursor: pointer;
+      transition: all var(--transition-normal);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-sm);
+      box-shadow: var(--shadow-lg);
+    }
+    
+    .record-button:hover {
+      transform: scale(1.05);
+      box-shadow: var(--shadow-xl), 0 0 20px rgba(59, 130, 246, 0.4);
+    }
+    
+    .record-button.recording {
+      background: linear-gradient(135deg, var(--accent-danger), #dc2626);
+      border-color: var(--accent-danger);
+      animation: pulse 1s infinite;
+    }
+    
+    .record-icon {
+      font-size: 2rem;
+    }
+    
+    .record-text {
+      font-size: var(--text-sm);
+      font-weight: 500;
+    }
+    
+    .audio-status {
+      padding: var(--space-md);
+      border-radius: var(--radius-md);
+      text-align: center;
+      font-size: var(--text-sm);
+      transition: all var(--transition-normal);
+    }
+    
+    .audio-status.info {
+      background: rgba(59, 130, 246, 0.1);
+      color: var(--accent-primary);
+      border: 1px solid var(--accent-primary);
+    }
+    
+    .audio-status.processing {
+      background: rgba(245, 158, 11, 0.1);
+      color: var(--accent-warning);
+      border: 1px solid var(--accent-warning);
+    }
+    
+    .audio-status.success {
+      background: rgba(16, 185, 129, 0.1);
+      color: var(--accent-success);
+      border: 1px solid var(--accent-success);
+    }
+    
+    .audio-status.error {
+      background: rgba(239, 68, 68, 0.1);
+      color: var(--accent-danger);
+      border: 1px solid var(--accent-danger);
+    }
+    
+    .transcript-container {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border-primary);
+      border-radius: var(--radius-lg);
+      padding: var(--space-lg);
+      margin-top: var(--space-lg);
+    }
+    
+    .transcript-display h4 {
+      margin: 0 0 var(--space-sm) 0;
+      color: var(--text-primary);
+      font-size: var(--text-sm);
+      font-weight: 500;
+    }
+    
+    .transcript-text {
+      margin: 0;
+      color: var(--text-secondary);
+      font-style: italic;
+      line-height: 1.5;
+    }
+    
+    .conversation-actions {
+      display: flex;
+      justify-content: center;
+      gap: var(--space-md);
+      margin-top: var(--space-lg);
+    }
+
+    @media (max-width: 768px) {
+      .camera-controls {
+        flex-direction: column;
+        gap: var(--space-md);
+      }
+      
+      .capture-button {
+        width: 70px;
+        height: 70px;
+      }
+      
+      .capture-button::before {
+        width: 50px;
+        height: 50px;
+      }
+      
+      #video {
+        min-height: 300px;
+      }
+      
+      .record-button {
+        width: 100px;
+        height: 100px;
+      }
+      
+      .record-icon {
+        font-size: 1.5rem;
+      }
+      
+      .conversation-actions {
+        flex-direction: column;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="header">
+    <div class="brand">🧠 Alzheimer's Assistant</div>
+    <a class="btn btn-ghost" href="/dashboard">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
+        <polyline points="9,22 9,12 15,12 15,22"></polyline>
+      </svg>
+      Back to Dashboard
+    </a>
+  </header>
+  
+  <div class="recognize-container">
+    <div class="recognize-header">
+      <h1 class="recognize-title">📷 Face Recognition</h1>
+      <p class="recognize-subtitle">Point your camera at a person to identify them using our AI recognition system.</p>
+    </div>
+
+    <div class="instructions">
+      <h3>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="10"></circle>
+          <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path>
+          <line x1="12" y1="17" x2="12.01" y2="17"></line>
+        </svg>
+        How to use:
+      </h3>
+      <ul>
+        <li>Ensure good lighting and the person is facing the camera</li>
+        <li>Position the person's face clearly in the camera view</li>
+        <li>Click the capture button or press 'C' to take a photo</li>
+        <li>Wait for the AI to process and identify the person</li>
+      </ul>
+    </div>
+
+    <section class="camera-panel">
+      <div class="video-container">
+        <video id="video" autoplay muted playsinline></video>
+        <div class="camera-overlay">
+          <div class="face-detection-box" id="faceBox"></div>
+        </div>
+      </div>
+      
+      <div class="camera-controls">
+        <div class="camera-info">
+          <div class="camera-status">
+            <div class="status-indicator" id="statusIndicator"></div>
+            <span id="statusText">Camera Ready</span>
+          </div>
+          <div id="cameraHint">Click to capture or press 'C'</div>
+        </div>
+        
+        <button class="capture-button" id="capture" aria-label="Capture photo">
+          <span class="sr-only">Capture Photo</span>
+        </button>
+      </div>
+      
+      <div class="result-container" id="result">
+        <div class="result-content" id="resultContent">
+          <span class="result-icon">📷</span>
+          <span>Ready to recognize faces</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Audio Controls Section -->
+    <section class="audio-panel" id="audioPanel" style="display: none;">
+      <div class="audio-header">
+        <h3>🎤 Conversation Mode</h3>
+        <p>Speak naturally - I'll listen and remember our conversation</p>
+      </div>
+      
+      <div class="audio-controls">
+        <button class="record-button" id="recordButton">
+          <span class="record-icon">🎤</span>
+          <span class="record-text">Start Recording</span>
+        </button>
+        
+        <div class="audio-status" id="audioStatus" style="display: none;">
+          Ready to record
+        </div>
+      </div>
+      
+      <div class="transcript-container" id="transcriptContainer" style="display: none;">
+        <!-- Transcribed text will appear here -->
+      </div>
+      
+      <div class="conversation-actions" id="conversationActions" style="display: none;">
+        <button class="btn btn-primary" onclick="continueConversation()">
+          Continue Conversation
+        </button>
+        <button class="btn btn-secondary" onclick="endConversation()">
+          End Conversation
+        </button>
+      </div>
+    </section>
+
+    <div class="quick-actions">
+      <a href="/register_face" class="btn btn-success">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+          <circle cx="8.5" cy="7" r="4"></circle>
+          <line x1="20" y1="8" x2="20" y2="14"></line>
+          <line x1="23" y1="11" x2="17" y2="11"></line>
+        </svg>
+        Register New Face
+      </a>
+      <a href="/gallery" class="btn btn-primary">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+          <circle cx="8.5" cy="8.5" r="1.5"></circle>
+          <polyline points="21,15 16,10 5,21"></polyline>
+        </svg>
+        View Gallery
+      </a>
+    </div>
+  </div>
+
+  <script src="/static/enhanced.js"></script>
+  <script src="/static/audio.js"></script>
+  <script>
+    // Enhanced recognition functionality
+    document.addEventListener('DOMContentLoaded', function() {
+      const video = document.getElementById('video');
+      const captureBtn = document.getElementById('capture');
+      const result = document.getElementById('result');
+      const resultContent = document.getElementById('resultContent');
+      const statusIndicator = document.getElementById('statusIndicator');
+      const statusText = document.getElementById('statusText');
+      const cameraHint = document.getElementById('cameraHint');
+      const faceBox = document.getElementById('faceBox');
+
+      let stream = null;
+      let isCapturing = false;
+
+      // Initialize camera
+      async function initCamera() {
+        try {
+          statusText.textContent = 'Starting camera...';
+          statusIndicator.className = 'status-indicator warning';
+          
+          stream = await navigator.mediaDevices.getUserMedia({ 
+            video: { 
+              width: { ideal: 1280 },
+              height: { ideal: 720 },
+              facingMode: 'user'
+            } 
+          });
+          
+          video.srcObject = stream;
+          
+          video.onloadedmetadata = () => {
+            video.play();
+            statusText.textContent = 'Camera Ready';
+            statusIndicator.className = 'status-indicator';
+            cameraHint.textContent = 'Click to capture or press \'C\'';
+          };
+          
+        } catch (error) {
+          console.error('Camera error:', error);
+          statusText.textContent = 'Camera Error';
+          statusIndicator.className = 'status-indicator error';
+          cameraHint.textContent = 'Camera access denied or not available';
+          
+          result.className = 'result-container error';
+          resultContent.innerHTML = `
+            <span class="result-icon">❌</span>
+            <span>Camera not available. Please check permissions.</span>
+          `;
+        }
+      }
+
+      // Capture and send
+      async function captureAndSend() {
+        if (isCapturing || !video.videoWidth || !video.videoHeight) {
+          return;
+        }
+
+        isCapturing = true;
+        captureBtn.classList.add('capturing');
+        statusText.textContent = 'Processing...';
+        statusIndicator.className = 'status-indicator warning';
+        
+        result.className = 'result-container';
+        resultContent.innerHTML = `
+          <span class="result-icon">⏳</span>
+          <span>Processing image...</span>
+        `;
+
+        try {
+          const canvas = document.createElement('canvas');
+          canvas.width = video.videoWidth;
+          canvas.height = video.videoHeight;
+          
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(video, 0, 0);
+
+          const blob = await new Promise(resolve => {
+            canvas.toBlob(resolve, 'image/jpeg', 0.9);
+          });
+
+          const formData = new FormData();
+          formData.append('image', blob, 'capture.jpg');
+
+          const response = await fetch('/recognize', {
+            method: 'POST',
+            body: formData
+          });
+
+          const data = await response.json();
+          handleRecognitionResponse(data);
+
+        } catch (error) {
+          console.error('Recognition error:', error);
+          result.className = 'result-container error';
+          resultContent.innerHTML = `
+            <span class="result-icon">❌</span>
+            <span>Error recognizing face. Please try again.</span>
+          `;
+          statusText.textContent = 'Error';
+          statusIndicator.className = 'status-indicator error';
+        } finally {
+          isCapturing = false;
+          captureBtn.classList.remove('capturing');
+          statusText.textContent = 'Camera Ready';
+          statusIndicator.className = 'status-indicator';
+        }
+      }
+
+      // Handle recognition response
+      function handleRecognitionResponse(data) {
+        console.log('Server response:', data);
+
+        if (data.status === 'found') {
+          result.className = 'result-container success';
+          resultContent.innerHTML = `
+            <span class="result-icon">✅</span>
+            <span>Hello <strong>${data.name}</strong> (${data.relation})</span>
+          `;
+          
+          // Show success animation
+          result.style.animation = 'pulse 0.6s ease-in-out';
+          setTimeout(() => {
+            result.style.animation = '';
+          }, 600);
+          
+          // Show conversation summary if available
+          if (data.summary) {
+            resultContent.innerHTML += `
+              <div style="margin-top: 10px; font-size: 0.9em; color: var(--text-muted);">
+                <strong>Last time:</strong> ${data.summary}
+              </div>
+            `;
+          }
+          
+          // Set current person for audio manager
+          if (window.audioManager) {
+            window.audioManager.setCurrentPerson(data.name);
+          }
+          
+          // Show audio panel for conversation
+          showAudioPanel(data);
+          
+          // Play TTS greeting if available
+          if (data.tts_available && data.tts_file) {
+            playTTSGreeting(data.tts_file, data.greeting);
+          }
+          
+        } else if (data.status === 'not_found') {
+          result.className = 'result-container warning';
+          resultContent.innerHTML = `
+            <span class="result-icon">❓</span>
+            <span>Face not recognized. Redirecting...</span>
+          `;
+          
+          setTimeout(() => {
+            window.location.href = data.redirect_url;
+          }, 1500);
+          
+        } else {
+          result.className = 'result-container error';
+          resultContent.innerHTML = `
+            <span class="result-icon">❌</span>
+            <span>Unexpected response from server.</span>
+          `;
+        }
+      }
+      
+      // Show audio panel for conversation
+      function showAudioPanel(data) {
+        const audioPanel = document.getElementById('audioPanel');
+        if (audioPanel) {
+          audioPanel.style.display = 'block';
+          
+          // Update audio header with person info
+          const audioHeader = audioPanel.querySelector('.audio-header h3');
+          if (audioHeader) {
+            audioHeader.textContent = `🎤 Talk with ${data.name}`;
+          }
+          
+          const audioSubtitle = audioPanel.querySelector('.audio-header p');
+          if (audioSubtitle) {
+            audioSubtitle.textContent = `I remember our ${data.conversation_count} previous conversation${data.conversation_count !== 1 ? 's' : ''}. Let's talk!`;
+          }
+        }
+      }
+      
+      // Play TTS greeting
+      async function playTTSGreeting(ttsFile, greeting) {
+        try {
+          if (window.audioManager) {
+            await window.audioManager.playAudio(ttsFile);
+            console.log('TTS greeting played:', greeting);
+          }
+        } catch (error) {
+          console.error('Failed to play TTS greeting:', error);
+        }
+      }
+
+      // Event listeners
+      captureBtn.addEventListener('click', captureAndSend);
+      
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'c' || e.key === ' ') {
+          e.preventDefault();
+          captureAndSend();
+        }
+      });
+
+      video.addEventListener('click', captureAndSend);
+
+      // Initialize
+      initCamera();
+
+      // Cleanup on page unload
+      window.addEventListener('beforeunload', () => {
+        if (stream) {
+          stream.getTracks().forEach(track => track.stop());
+        }
+        if (window.audioManager) {
+          window.audioManager.cleanup();
+        }
+      });
+    });
+    
+    // Audio recording functionality
+    let isRecording = false;
+    const recordButton = document.getElementById('recordButton');
+    
+    if (recordButton) {
+      recordButton.addEventListener('click', toggleRecording);
+    }
+    
+    async function toggleRecording() {
+      if (!window.audioManager) {
+        console.error('Audio manager not available');
+        return;
+      }
+      
+      if (!isRecording) {
+        // Start recording
+        const started = await window.audioManager.startRecording();
+        if (started) {
+          isRecording = true;
+          updateRecordButton(true);
+        }
+      } else {
+        // Stop recording
+        window.audioManager.stopRecording();
+        isRecording = false;
+        updateRecordButton(false);
+      }
+    }
+    
+    function updateRecordButton(recording) {
+      const recordButton = document.getElementById('recordButton');
+      const recordText = recordButton.querySelector('.record-text');
+      
+      if (recording) {
+        recordButton.classList.add('recording');
+        recordText.textContent = 'Stop Recording';
+        recordButton.querySelector('.record-icon').textContent = '⏹️';
+      } else {
+        recordButton.classList.remove('recording');
+        recordText.textContent = 'Start Recording';
+        recordButton.querySelector('.record-icon').textContent = '🎤';
+      }
+    }
+    
+    function continueConversation() {
+      // Continue the conversation flow
+      console.log('Continuing conversation...');
+      // This could trigger more conversation features
+    }
+    
+    function endConversation() {
+      // End the conversation and hide audio panel
+      const audioPanel = document.getElementById('audioPanel');
+      if (audioPanel) {
+        audioPanel.style.display = 'none';
+      }
+      
+      // Reset result display
+      const result = document.getElementById('result');
+      const resultContent = document.getElementById('resultContent');
+      if (result && resultContent) {
+        result.className = 'result-container';
+        resultContent.innerHTML = `
+          <span class="result-icon">📷</span>
+          <span>Ready to recognize faces</span>
+        `;
+      }
+      
+      console.log('Conversation ended');
+    }
+  </script>
+</body>
+</html>

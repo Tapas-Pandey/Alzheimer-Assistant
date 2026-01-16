@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Conversation History - Alzheimer's Assistant</title>
+  <link rel="stylesheet" href="/static/styles.css">
+  <style>
+    .conversations-container {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: var(--space-lg);
+    }
+    
+    .conversations-header {
+      text-align: center;
+      margin-bottom: var(--space-xl);
+    }
+    
+    .conversations-title {
+      font-size: var(--text-3xl);
+      margin-bottom: var(--space-sm);
+      background: linear-gradient(135deg, var(--text-primary), var(--accent-primary));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    
+    .conversations-subtitle {
+      color: var(--text-muted);
+      font-size: var(--text-base);
+    }
+    
+    .conversations-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+      gap: var(--space-lg);
+      margin-bottom: var(--space-xl);
+    }
+    
+    .person-card {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-primary);
+      border-radius: var(--radius-lg);
+      padding: var(--space-lg);
+      transition: all var(--transition-normal);
+      cursor: pointer;
+    }
+    
+    .person-card:hover {
+      transform: translateY(-2px);
+      box-shadow: var(--shadow-lg);
+      border-color: var(--accent-primary);
+    }
+    
+    .person-header {
+      display: flex;
+      align-items: center;
+      gap: var(--space-md);
+      margin-bottom: var(--space-md);
+    }
+    
+    .person-avatar {
+      width: 50px;
+      height: 50px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: white;
+      font-size: var(--text-lg);
+      font-weight: bold;
+    }
+    
+    .person-info h3 {
+      margin: 0;
+      color: var(--text-primary);
+      font-size: var(--text-lg);
+    }
+    
+    .person-info p {
+      margin: 0;
+      color: var(--text-muted);
+      font-size: var(--text-sm);
+    }
+    
+    .conversation-stats {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: var(--space-md);
+    }
+    
+    .stat-item {
+      text-align: center;
+    }
+    
+    .stat-number {
+      font-size: var(--text-xl);
+      font-weight: bold;
+      color: var(--accent-primary);
+    }
+    
+    .stat-label {
+      font-size: var(--text-xs);
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    
+    .last-conversation {
+      background: var(--bg-secondary);
+      border-radius: var(--radius-md);
+      padding: var(--space-md);
+      margin-bottom: var(--space-md);
+    }
+    
+    .last-conversation h4 {
+      margin: 0 0 var(--space-sm) 0;
+      color: var(--text-primary);
+      font-size: var(--text-sm);
+      font-weight: 500;
+    }
+    
+    .last-conversation p {
+      margin: 0;
+      color: var(--text-secondary);
+      font-size: var(--text-sm);
+      line-height: 1.4;
+      display: -webkit-box;
+      -webkit-line-clamp: 3;
+      line-clamp: 3;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    
+    .person-actions {
+      display: flex;
+      gap: var(--space-sm);
+    }
+    
+    .btn-small {
+      padding: var(--space-sm) var(--space-md);
+      font-size: var(--text-sm);
+      border-radius: var(--radius-md);
+    }
+    
+    .empty-state {
+      text-align: center;
+      padding: var(--space-xl);
+      color: var(--text-muted);
+    }
+    
+    .empty-state-icon {
+      font-size: 4rem;
+      margin-bottom: var(--space-md);
+      opacity: 0.5;
+    }
+    
+    .quick-actions {
+      display: flex;
+      justify-content: center;
+      gap: var(--space-md);
+      margin-top: var(--space-xl);
+      flex-wrap: wrap;
+    }
+    
+    @media (max-width: 768px) {
+      .conversations-grid {
+        grid-template-columns: 1fr;
+      }
+      
+      .conversation-stats {
+        flex-direction: column;
+        gap: var(--space-sm);
+      }
+      
+      .person-actions {
+        flex-direction: column;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="header">
+    <div class="brand">🧠 Alzheimer's Assistant</div>
+    <a class="btn btn-ghost" href="/dashboard">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
+        <polyline points="9,22 9,12 15,12 15,22"></polyline>
+      </svg>
+      Back to Dashboard
+    </a>
+  </header>
+  
+  <div class="conversations-container">
+    <div class="conversations-header">
+      <h1 class="conversations-title">💬 Conversation History</h1>
+      <p class="conversations-subtitle">Review your conversations with recognized people</p>
+    </div>
+
+    {% if conversations %}
+      <div class="conversations-grid">
+        {% for person_name, person_conversations in conversations.items() %}
+          <div class="person-card" onclick="viewPersonConversations('{{ person_name }}')">
+            <div class="person-header">
+              <div class="person-avatar">
+                {{ person_name[0].upper() if person_name and person_name|length > 0 else '?' }}
+              </div>
+              <div class="person-info">
+                <h3>{{ person_name }}</h3>
+                <p>{{ person_conversations|length }} conversation{{ 's' if person_conversations|length != 1 else '' }}</p>
+              </div>
+            </div>
+            
+            <div class="conversation-stats">
+              <div class="stat-item">
+                <div class="stat-number">{{ person_conversations|length }}</div>
+                <div class="stat-label">Total</div>
+              </div>
+              <div class="stat-item">
+                <div class="stat-number">{{ person_conversations[0].timestamp[:10] if person_conversations and person_conversations[0].timestamp else 'N/A' }}</div>
+                <div class="stat-label">Last Talk</div>
+              </div>
+            </div>
+            
+            {% if person_conversations %}
+              <div class="last-conversation">
+                <h4>Latest conversation:</h4>
+                <p>{{ person_conversations[0].text[:150] if person_conversations[0].text else 'No text available' }}{{ '...' if person_conversations[0].text and person_conversations[0].text|length > 150 else '' }}</p>
+              </div>
+            {% endif %}
+            
+            <div class="person-actions">
+              <button class="btn btn-primary btn-small" onclick="event.stopPropagation(); viewPersonConversations('{{ person_name }}')">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                  <circle cx="12" cy="12" r="3"></circle>
+                </svg>
+                View All
+              </button>
+              <button class="btn btn-secondary btn-small" onclick="event.stopPropagation(); summarizePerson('{{ person_name }}')">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                  <polyline points="14,2 14,8 20,8"></polyline>
+                  <line x1="16" y1="13" x2="8" y2="13"></line>
+                  <line x1="16" y1="17" x2="8" y2="17"></line>
+                  <polyline points="10,9 9,9 8,9"></polyline>
+                </svg>
+                Summarize
+              </button>
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="empty-state">
+        <div class="empty-state-icon">💬</div>
+        <h3>No conversations yet</h3>
+        <p>Start recognizing faces and having conversations to see them here.</p>
+      </div>
+    {% endif %}
+
+    <div class="quick-actions">
+      <a href="/recognize" class="btn btn-primary">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+          <circle cx="12" cy="13" r="4"></circle>
+        </svg>
+        Start Recognition
+      </a>
+      <a href="/gallery" class="btn btn-secondary">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+          <circle cx="8.5" cy="8.5" r="1.5"></circle>
+          <polyline points="21,15 16,10 5,21"></polyline>
+        </svg>
+        View Gallery
+      </a>
+    </div>
+  </div>
+
+  <script>
+    function viewPersonConversations(personName) {
+      window.location.href = `/conversations/${encodeURIComponent(personName)}`;
+    }
+    
+    async function summarizePerson(personName) {
+      try {
+        const response = await fetch(`/api/summarize/${encodeURIComponent(personName)}`, {
+          method: 'POST'
+        });
+        
+        const data = await response.json();
+        
+        if (response.ok) {
+          alert(`Summary for ${personName}:\n\n${data.summary}`);
+        } else {
+          alert('Failed to generate summary: ' + data.error);
+        }
+      } catch (error) {
+        console.error('Summarization error:', error);
+        alert('Failed to generate summary');
+      }
+    }
+  </script>
+</body>
+</html>

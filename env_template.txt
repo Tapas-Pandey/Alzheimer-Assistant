@@ -1,0 +1,40 @@
+# Alzheimer's Assistant Environment Configuration
+# Copy this file to .env and fill in your values
+
+# Required: SendGrid API Key for email functionality (SOS alerts)
+# Get your API key from: https://sendgrid.com/
+SENDGRID_API_KEY=your_sendgrid_api_key_here
+
+# Required: Flask Secret Key for session security
+# Generate a secure random key: python -c "import secrets; print(secrets.token_hex(32))"
+SECRET_KEY=your_very_secure_random_secret_key_here
+
+# Optional: Flask Environment Configuration
+FLASK_ENV=development
+DEBUG=True
+
+# Optional: Application Configuration
+DATA_DIR=patients
+CONVERSATIONS_DIR=conversations
+RECOGNITION_TOLERANCE=0.6
+MAX_CONVERSATION_HISTORY=1000
+
+# Optional: Audio Configuration
+AUDIO_QUALITY=medium
+TTS_VOICE=alloy
+
+# Optional: Database Configuration (for future use)
+# DATABASE_URL=sqlite:///conversations/conversations.db
+
+# Optional: Logging Configuration
+LOG_LEVEL=INFO
+LOG_FILE=app.log
+
+# Optional: Security Configuration
+SESSION_TIMEOUT=3600
+MAX_LOGIN_ATTEMPTS=5
+
+# Optional: Performance Configuration
+MAX_FACE_ENCODINGS=100
+IMAGE_MAX_SIZE=2048
+AUDIO_MAX_DURATION=300

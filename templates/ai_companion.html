@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI Companion - Alzheimer's Assistant</title>
+  <link rel="stylesheet" href="/static/styles.css">
+  <style>
+    .chat-container {
+      max-width: 800px;
+      margin: 0 auto;
+      height: 70vh;
+      display: flex;
+      flex-direction: column;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-primary);
+      border-radius: var(--radius-2xl);
+      overflow: hidden;
+    }
+
+    .chat-header {
+      padding: var(--space-lg);
+      background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
+      color: white;
+      text-align: center;
+    }
+
+    .chat-header h2 {
+      margin: 0;
+      font-size: var(--text-xl);
+    }
+
+    .chat-messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: var(--space-lg);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+    }
+
+    .message {
+      display: flex;
+      gap: var(--space-md);
+      max-width: 80%;
+      animation: fadeIn 0.3s ease-out;
+    }
+
+    .message.user {
+      align-self: flex-end;
+      flex-direction: row-reverse;
+    }
+
+    .message.ai {
+      align-self: flex-start;
+    }
+
+    .message-avatar {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      flex-shrink: 0;
+    }
+
+    .message.user .message-avatar {
+      background: linear-gradient(135deg, var(--accent-success), #059669);
+    }
+
+    .message.ai .message-avatar {
+      background: linear-gradient(135deg, #8b5cf6, #7c3aed);
+    }
+
+    .message-content {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border-primary);
+      border-radius: var(--radius-lg);
+      padding: var(--space-md);
+      position: relative;
+    }
+
+    .message.user .message-content {
+      background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
+      color: white;
+    }
+
+    .message-time {
+      font-size: var(--text-xs);
+      color: var(--text-muted);
+      margin-top: var(--space-sm);
+    }
+
+    .message.user .message-time {
+      color: rgba(255, 255, 255, 0.8);
+    }
+
+    .mood-indicator {
+      display: inline-block;
+      padding: 2px 6px;
+      border-radius: var(--radius-sm);
+      font-size: var(--text-xs);
+      margin-left: var(--space-sm);
+    }
+
+    .mood-positive { background: rgba(16, 185, 129, 0.2); color: var(--accent-success); }
+    .mood-negative { background: rgba(239, 68, 68, 0.2); color: var(--accent-danger); }
+    .mood-neutral { background: rgba(148, 163, 184, 0.2); color: var(--text-muted); }
+
+    .chat-input-container {
+      padding: var(--space-lg);
+      background: var(--bg-secondary);
+      border-top: 1px solid var(--border-primary);
+    }
+
+    .chat-input-form {
+      display: flex;
+      gap: var(--space-md);
+      align-items: flex-end;
+    }
+
+    .chat-input {
+      flex: 1;
+      min-height: 44px;
+      max-height: 120px;
+      resize: vertical;
+      padding: var(--space-md);
+      border: 1px solid var(--border-primary);
+      border-radius: var(--radius-lg);
+      background: var(--bg-panel);
+      color: var(--text-primary);
+      font-family: inherit;
+    }
+
+    .chat-input:focus {
+      border-color: var(--accent-primary);
+      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
+    }
+
+    .chat-send-btn {
+      padding: var(--space-md);
+      background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
+      border: none;
+      border-radius: var(--radius-lg);
+      color: white;
+      cursor: pointer;
+      transition: all var(--transition-fast);
+    }
+
+    .chat-send-btn:hover {
+      filter: brightness(1.1);
+    }
+
+    .chat-send-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .typing-indicator {
+      display: none;
+      align-items: center;
+      gap: var(--space-sm);
+      color: var(--text-muted);
+      font-style: italic;
+    }
+
+    .typing-dots {
+      display: flex;
+      gap: 4px;
+    }
+
+    .typing-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--text-muted);
+      animation: pulse 1.4s infinite ease-in-out;
+    }
+
+    .typing-dot:nth-child(1) { animation-delay: -0.32s; }
+    .typing-dot:nth-child(2) { animation-delay: -0.16s; }
+
+    .quick-responses {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      margin-bottom: var(--space-md);
+    }
+
+    .quick-response-btn {
+      padding: var(--space-sm) var(--space-md);
+      background: var(--bg-tertiary);
+      border: 1px solid var(--border-primary);
+      border-radius: var(--radius-lg);
+      color: var(--text-secondary);
+      font-size: var(--text-sm);
+      cursor: pointer;
+      transition: all var(--transition-fast);
+    }
+
+    .quick-response-btn:hover {
+      background: var(--accent-primary);
+      color: white;
+    }
+
+    .audio-controls {
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+      margin-top: var(--space-sm);
+    }
+
+    .play-audio-btn {
+      padding: var(--space-sm);
+      background: var(--bg-tertiary);
+      border: 1px solid var(--border-primary);
+      border-radius: 50%;
+      color: var(--text-secondary);
+      cursor: pointer;
+      transition: all var(--transition-fast);
+      width: 32px;
+      height: 32px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .play-audio-btn:hover {
+      background: var(--accent-primary);
+      color: white;
+    }
+
+    @media (max-width: 768px) {
+      .chat-container {
+        height: 60vh;
+        margin: var(--space-md);
+      }
+
+      .message {
+        max-width: 90%;
+      }
+
+      .quick-responses {
+        flex-direction: column;
+      }
+
+      .quick-response-btn {
+        text-align: center;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="header">
+    <div class="brand">🧠 Alzheimer's Assistant</div>
+    <div class="user-info">AI Companion for <strong>{{ user }}</strong></div>
+  </header>
+
+  <div class="container">
+    <div style="text-align: center; margin-bottom: var(--space-xl);">
+      <h1>🤖 AI Companion</h1>
+      <p class="text-muted">Your friendly AI companion is here to chat, provide support, and help with memory exercises.</p>
+    </div>
+
+    <div class="chat-container">
+      <div class="chat-header">
+        <h2>💬 Chat with Your AI Companion</h2>
+        <p style="margin: 0; opacity: 0.9; font-size: var(--text-sm);">I'm here to listen, support, and help you with anything you need.</p>
+      </div>
+
+      <div class="chat-messages" id="chatMessages">
+        {% if chat_history %}
+          {% for chat in chat_history %}
+            <div class="message ai">
+              <div class="message-avatar">🤖</div>
+              <div class="message-content">
+                {{ chat[3] }}
+                {% if chat[5] %}
+                  <span class="mood-indicator mood-{{ chat[5] }}">{{ chat[5] }}</span>
+                {% endif %}
+                <div class="message-time">{{ chat[4][:16] }}</div>
+              </div>
+            </div>
+            <div class="message user">
+              <div class="message-avatar">👤</div>
+              <div class="message-content">
+                {{ chat[2] }}
+                <div class="message-time">{{ chat[4][:16] }}</div>
+              </div>
+            </div>
+          {% endfor %}
+        {% else %}
+          <div class="message ai">
+            <div class="message-avatar">🤖</div>
+            <div class="message-content">
+              Hello! I'm your AI companion. I'm here to chat with you, provide emotional support, and help you with memory exercises. How are you feeling today?
+              <div class="message-time">Just now</div>
+            </div>
+          </div>
+        {% endif %}
+
+        <div class="typing-indicator" id="typingIndicator">
+          <div class="message-avatar">🤖</div>
+          <div>
+            AI is typing
+            <div class="typing-dots">
+              <div class="typing-dot"></div>
+              <div class="typing-dot"></div>
+              <div class="typing-dot"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="chat-input-container">
+        <div class="quick-responses">
+          <button class="quick-response-btn" onclick="sendQuickResponse('Hello, how are you today?')">👋 Hello</button>
+          <button class="quick-response-btn" onclick="sendQuickResponse('I feel a bit confused today')">😕 Confused</button>
+          <button class="quick-response-btn" onclick="sendQuickResponse('Can you help me remember someone?')">🤔 Memory Help</button>
+          <button class="quick-response-btn" onclick="sendQuickResponse('Tell me about my family')">👨‍👩‍👧‍👦 Family</button>
+          <button class="quick-response-btn" onclick="sendQuickResponse('I want to play a memory game')">🎮 Memory Game</button>
+        </div>
+
+        <form class="chat-input-form" id="chatForm">
+          <textarea 
+            class="chat-input" 
+            id="messageInput" 
+            placeholder="Type your message here... Press Enter to send"
+            rows="1"
+          ></textarea>
+          <button type="submit" class="chat-send-btn" id="sendBtn">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <line x1="22" y1="2" x2="11" y2="13"></line>
+              <polygon points="22,2 15,22 11,13 2,9 22,2"></polygon>
+            </svg>
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <div style="text-align: center; margin-top: var(--space-xl);">
+      <a href="/dashboard" class="btn btn-secondary">← Back to Dashboard</a>
+      <a href="/cognitive_games" class="btn btn-primary">🧩 Memory Games</a>
+      <a href="/health_monitor" class="btn btn-primary">💊 Health Monitor</a>
+    </div>
+  </div>
+
+  <script>
+    const chatMessages = document.getElementById('chatMessages');
+    const chatForm = document.getElementById('chatForm');
+    const messageInput = document.getElementById('messageInput');
+    const sendBtn = document.getElementById('sendBtn');
+    const typingIndicator = document.getElementById('typingIndicator');
+
+    // Auto-resize textarea
+    messageInput.addEventListener('input', function() {
+      this.style.height = 'auto';
+      this.style.height = Math.min(this.scrollHeight, 120) + 'px';
+    });
+
+    // Handle Enter key
+    messageInput.addEventListener('keydown', function(e) {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        sendMessage();
+      }
+    });
+
+    // Handle form submission
+    chatForm.addEventListener('submit', function(e) {
+      e.preventDefault();
+      sendMessage();
+    });
+
+    function sendQuickResponse(message) {
+      messageInput.value = message;
+      sendMessage();
+    }
+
+    async function sendMessage() {
+      const message = messageInput.value.trim();
+      if (!message) return;
+
+      // Add user message to chat
+      addMessage(message, 'user');
+      messageInput.value = '';
+      messageInput.style.height = 'auto';
+
+      // Show typing indicator
+      showTypingIndicator();
+
+      // Disable send button
+      sendBtn.disabled = true;
+
+      try {
+        const response = await fetch('/api/ai_companion/chat', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({ message: message })
+        });
+
+        const data = await response.json();
+
+        if (response.ok) {
+          // Hide typing indicator
+          hideTypingIndicator();
+
+          // Add AI response
+          addMessage(data.response, 'ai', data.mood, data.tts_file);
+        } else {
+          hideTypingIndicator();
+          addMessage('Sorry, I encountered an error. Please try again.', 'ai');
+        }
+      } catch (error) {
+        hideTypingIndicator();
+        addMessage('Sorry, I couldn\'t connect right now. Please check your connection.', 'ai');
+      } finally {
+        sendBtn.disabled = false;
+      }
+    }
+
+    function addMessage(content, sender, mood = null, ttsFile = null) {
+      const messageDiv = document.createElement('div');
+      messageDiv.className = `message ${sender}`;
+
+      const avatar = sender === 'user' ? '👤' : '🤖';
+      const now = new Date().toLocaleString();
+
+      let moodIndicator = '';
+      if (mood && sender === 'ai') {
+        moodIndicator = `<span class="mood-indicator mood-${mood}">${mood}</span>`;
+      }
+
+      let audioControls = '';
+      if (ttsFile && sender === 'ai') {
+        audioControls = `
+          <div class="audio-controls">
+            <button class="play-audio-btn" onclick="playAudio('${ttsFile}')" title="Play audio">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polygon points="5,3 19,12 5,21 5,3"></polygon>
+              </svg>
+            </button>
+            <span style="font-size: var(--text-xs); color: var(--text-muted);">Audio available</span>
+          </div>
+        `;
+      }
+
+      messageDiv.innerHTML = `
+        <div class="message-avatar">${avatar}</div>
+        <div class="message-content">
+          ${content}
+          ${moodIndicator}
+          <div class="message-time">${now}</div>
+          ${audioControls}
+        </div>
+      `;
+
+      chatMessages.appendChild(messageDiv);
+      chatMessages.scrollTop = chatMessages.scrollHeight;
+    }
+
+    function showTypingIndicator() {
+      typingIndicator.style.display = 'flex';
+      chatMessages.scrollTop = chatMessages.scrollHeight;
+    }
+
+    function hideTypingIndicator() {
+      typingIndicator.style.display = 'none';
+    }
+
+    function playAudio(filename) {
+      if (filename) {
+        const audio = new Audio(`/api/audio/${filename}`);
+        audio.play().catch(error => {
+          console.error('Error playing audio:', error);
+        });
+      }
+    }
+
+    // Focus on input when page loads
+    window.addEventListener('load', function() {
+      messageInput.focus();
+      chatMessages.scrollTop = chatMessages.scrollHeight;
+    });
+  </script>
+</body>
+</html>
